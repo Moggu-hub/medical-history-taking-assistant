@@ -82,6 +82,18 @@ function toggleNeckpainRadiationSub(isVisible) {
     el.classList.toggle('hidden', !isVisible);
     if (!isVisible) {
       el.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+      toggleNeckpainRadOther(false);
+    }
+  }
+}
+
+function toggleNeckpainRadOther(isVisible) {
+  const el = document.getElementById('neckpainRadOtherWrap');
+  if (el) {
+    el.classList.toggle('hidden', !isVisible);
+    if (!isVisible) {
+      const input = document.getElementById('neckpainRadOtherText');
+      if (input) input.value = '';
     }
   }
 }
@@ -163,8 +175,10 @@ function renderNeckCard(opt) {
   const onclickAttr = opt.onclick ? `onclick="${opt.onclick}"` : '';
   const titleHtml = Array.isArray(opt.title) ? wrapNeckWords(opt.title) : opt.title;
 
+  const spanCls = opt.colSpan2 ? ' sm:col-span-2' : '';
+
   if (opt.desc) {
-    return `<label ${onclickAttr} class="selectable-card flex items-start p-3 rounded-xl border border-slate-200 hover:border-medical-300 cursor-pointer transition">
+    return `<label ${onclickAttr} class="selectable-card flex items-start p-3 rounded-xl border border-slate-200 hover:border-medical-300 cursor-pointer transition${spanCls}">
       <input type="${kind}" ${idAttr} ${nameAttr} ${valAttr} ${onchangeAttr} class="mt-0.5 text-medical-600 focus:ring-medical-500 h-4 w-4 rounded flex-shrink-0">
       <div class="ml-3 leading-snug">
         <span class="block text-xs sm:text-sm font-semibold text-slate-800">${titleHtml}</span>
@@ -173,7 +187,7 @@ function renderNeckCard(opt) {
     </label>`;
   }
 
-  return `<label ${onclickAttr} class="selectable-card flex items-center p-3 rounded-xl border border-slate-200 hover:border-medical-300 cursor-pointer transition">
+  return `<label ${onclickAttr} class="selectable-card flex items-center p-3 rounded-xl border border-slate-200 hover:border-medical-300 cursor-pointer transition${spanCls}">
     <input type="${kind}" ${idAttr} ${nameAttr} ${valAttr} ${onchangeAttr} class="text-medical-600 focus:ring-medical-500 h-4 w-4 rounded flex-shrink-0">
     <span class="ml-3 text-xs sm:text-sm font-semibold text-slate-800 leading-snug">${titleHtml}</span>
   </label>`;
@@ -381,11 +395,13 @@ registerCcModule({
     'neckTrapSideGroup',
     'neckScapSideGroup',
     'neckpainRadiationSub',
+    'neckpainRadOtherWrap',
     'neckpainTraumaSub',
     'neckpainTraumaOtherWrap'
   ],
   inputIdsToClear: [
     'neckpainDurationVal',
+    'neckpainRadOtherText',
     'neckpainTraumaOtherText',
     'neckpain_other_free'
   ],
@@ -512,8 +528,14 @@ registerCcModule({
                 { name: 'neckpainRadLoc', value: 'rad_arm_fingers', title: ['ร้าวลงแขน ข้อศอก /', 'ปลายนิ้วมือ'] },
                 { name: 'neckpainRadLoc', value: 'rad_head_occiput', title: ['ร้าวขึ้นศีรษะ ท้ายทอย /', 'ขมับ'] },
                 { name: 'neckpainRadLoc', value: 'rad_jaw_chest', title: ['ร้าวไปขากรรไกร คอหอย /', 'หน้าอก'] },
-                { name: 'neckpainRadLoc', value: 'rad_interscapular_tearing', title: ['ร้าวทะลุหลัง', 'ไประหว่างสะบัก'] }
+                { name: 'neckpainRadLoc', value: 'rad_interscapular_tearing', title: ['ร้าวทะลุหลัง', 'ไประหว่างสะบัก'] },
+                { id: 'neckpainRadOtherCb', name: 'neckpainRadLoc', value: 'rad_other', title: ['อื่นๆ', '(ระบุตำแหน่ง)'], onchange: 'toggleNeckpainRadOther(this.checked)', colSpan2: true }
               ])}
+              <div id="neckpainRadOtherWrap" class="hidden bg-white border border-slate-200 rounded-xl p-3 space-y-1.5">
+                <label class="block text-xs font-semibold text-slate-700">ระบุบริเวณที่ปวดร้าวเพิ่มเติม:</label>
+                <input type="text" id="neckpainRadOtherText" placeholder="เช่น ร้าวลงซี่โครงด้านข้าง, ร้าวไปหน้าอกซ้าย..."
+                  class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-medical-500 focus:bg-white">
+              </div>
             </div>
           </div>
 
@@ -726,6 +748,9 @@ registerCcModule({
     const neckpainRadLoc = neckpainRadMaster === 'yes'
       ? Array.from(document.querySelectorAll('input[name="neckpainRadLoc"]:checked')).map(el => el.value)
       : [];
+    const neckpainRadOtherText = (neckpainRadMaster === 'yes' && neckpainRadLoc.includes('rad_other'))
+      ? (document.getElementById('neckpainRadOtherText')?.value?.trim() || '')
+      : '';
 
     const neckpainChar = Array.from(document.querySelectorAll('input[name="neckpainChar"]:checked')).map(el => el.value);
 
@@ -782,6 +807,7 @@ registerCcModule({
       neckpainOnsetMode,
       neckpainRadMaster,
       neckpainRadLoc,
+      neckpainRadOtherText,
       neckpainChar,
       painScore,
       neckpainWarningSigns,
@@ -845,6 +871,9 @@ registerCcModule({
     }
     toggleNeckpainRadiationSub(patient.neckpainRadMaster === 'yes');
     setCheckedArr('neckpainRadLoc', patient.neckpainRadLoc);
+    const hasOtherRad = Array.isArray(patient.neckpainRadLoc) && patient.neckpainRadLoc.includes('rad_other');
+    toggleNeckpainRadOther(hasOtherRad);
+    setVal('neckpainRadOtherText', hasOtherRad ? (patient.neckpainRadOtherText || '') : '');
 
     setCheckedArr('neckpainChar', patient.neckpainChar);
 
@@ -883,7 +912,7 @@ registerCcModule({
 
   // --- Reset Form Hook ---
   resetForm: function() {
-    const ids = ['neckpainDurationVal', 'neckpainTraumaOtherText', 'neckpain_other_free'];
+    const ids = ['neckpainDurationVal', 'neckpainRadOtherText', 'neckpainTraumaOtherText', 'neckpain_other_free'];
     ids.forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
@@ -911,7 +940,7 @@ registerCcModule({
     });
 
     ['neckSideBranchesWrap', 'neckPostSideGroup', 'neckLatSideGroup', 'neckTrapSideGroup', 'neckScapSideGroup',
-     'neckpainRadiationSub', 'neckpainTraumaSub', 'neckpainTraumaOtherWrap'].forEach(id => {
+     'neckpainRadiationSub', 'neckpainRadOtherWrap', 'neckpainTraumaSub', 'neckpainTraumaOtherWrap'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.add('hidden');
     });
@@ -1098,9 +1127,15 @@ function formatNeckpainRadiation(patient) {
     rad_arm_fingers: 'ร้าวลงแขน ข้อศอก หรือปลายนิ้วมือ',
     rad_head_occiput: 'ร้าวขึ้นศีรษะ ท้ายทอย หรือขมับ',
     rad_jaw_chest: 'ร้าวไปขากรรไกร คอหอย หรือหน้าอก',
-    rad_interscapular_tearing: 'ร้าวทะลุหลังไประหว่างสะบักสองข้าง'
+    rad_interscapular_tearing: 'ร้าวทะลุหลังไประหว่างสะบักสองข้าง',
+    rad_other: 'อื่นๆ'
   };
-  return `ปวดร้าวไปยัง: ${rads.map(r => map[r] || r).join(', ')}`;
+  const parts = rads.filter(r => r !== 'rad_other').map(r => map[r] || r);
+  if (rads.includes('rad_other')) {
+    const otherTxt = String(patient.neckpainRadOtherText || '').trim();
+    parts.push(otherTxt ? `อื่นๆ (${otherTxt})` : 'อื่นๆ');
+  }
+  return `ปวดร้าวไปยัง: ${parts.join(', ')}`;
 }
 
 function formatNeckpainErgonomics(patient) {
@@ -1139,7 +1174,6 @@ function renderNeckpainRapidHpi(patient) {
   const posList = [];
   const negList = [];
 
-  if (patient.neckpainOnsetMode === 'sudden_severe') posList.push('ปวดรุนแรงทันทีทันใด (ฉับพลัน)');
   if (Array.isArray(patient.neckpainRadLoc) && patient.neckpainRadLoc.includes('rad_arm_fingers')) {
     posList.push('ปวดร้าวลงแขนถึงปลายนิ้ว');
   }
@@ -1387,6 +1421,7 @@ function updateNeckpainOutputs(rec) {
       pain_characteristics: Array.isArray(rec.neckpainChar) ? rec.neckpainChar : [],
       radiation_master: rec.neckpainRadMaster || null,
       radiation: Array.isArray(rec.neckpainRadLoc) ? rec.neckpainRadLoc : [],
+      radiation_other_text: rec.neckpainRadOtherText || '',
       ergonomics: Array.isArray(rec.neckpainErgonomics) ? rec.neckpainErgonomics : [],
       pain_score: rec.painScore !== null && rec.painScore !== undefined ? rec.painScore : null,
       warning_signs: Array.isArray(rec.neckpainWarningSigns) ? rec.neckpainWarningSigns : [],
@@ -1418,6 +1453,7 @@ if (typeof window !== 'undefined') {
     syncNeckpainSideWrap,
     toggleNeckpainSideGroup,
     toggleNeckpainRadiationSub,
+    toggleNeckpainRadOther,
     toggleNeckpainWarningGroup,
     handleNeckWarningItemChange,
     handleNeckWarningNoneToggle,

@@ -476,26 +476,13 @@ function updateHypertensionOutputs(rec) {
   const posList = [];
   const negList = [];
 
-  if (rec.htnPeakSystolic || rec.htnPeakDiastolic) {
-    const sbpStr = rec.htnPeakSystolic ? `${rec.htnPeakSystolic}` : '?';
-    const dbpStr = rec.htnPeakDiastolic ? `${rec.htnPeakDiastolic}` : '?';
-    const prStr = rec.htnPeakPulse ? `, ชีพจร ${rec.htnPeakPulse} ครั้ง/นาที` : '';
-    posList.push(`ตรวจพบความดันโลหิตสูงสุดก่อนมารพ.: ${sbpStr}/${dbpStr} mmHg${prStr}`);
-  } else if (rec.htnBpUnknownExact) {
-    posList.push('ตรวจพบความดันโลหิตสูงมากผิดปกติก่อนมารพ. (จำตัวเลขแน่ชัดไม่ได้)');
-  }
-
+  // Peak BP & pregnancy status are displayed in top HPI bullets above Pertinent Positives
   neuroSigns.forEach(k => { if (HTN_NEURO_MAP[k]) posList.push(HTN_NEURO_MAP[k]); });
   cardioSigns.forEach(k => { if (HTN_CARDIO_MAP[k]) posList.push(HTN_CARDIO_MAP[k]); });
   renalSigns.forEach(k => { if (HTN_RENAL_MAP[k]) posList.push(HTN_RENAL_MAP[k]); });
 
-  if (isFemale) {
-    if (rec.htnPregnancyStatus === 'pregnancy_gt_20wks') {
-      posList.push('กำลังตั้งครรภ์อายุครรภ์เกิน 20 สัปดาห์ หรือหลังคลอดบุตรไม่เกิน 6 สัปดาห์');
-      pregSigns.forEach(k => { if (HTN_PREG_SIGNS_MAP[k]) posList.push(HTN_PREG_SIGNS_MAP[k]); });
-    } else if (rec.htnPregnancyStatus === 'pregnancy_lt_20wks') {
-      posList.push('กำลังตั้งครรภ์ (อายุครรภ์น้อยกว่า 20 สัปดาห์)');
-    }
+  if (isFemale && rec.htnPregnancyStatus === 'pregnancy_gt_20wks') {
+    pregSigns.forEach(k => { if (HTN_PREG_SIGNS_MAP[k]) posList.push(HTN_PREG_SIGNS_MAP[k]); });
   }
 
   const generalPos = generalSigns.filter(k => k !== 'no_general_signs');
@@ -548,9 +535,6 @@ function updateHypertensionOutputs(rec) {
     negList.push('ปฏิเสธปัจจัยกระตุ้นความดันสูงและสารเสพติด');
   } else if (triggersPos.length > 0 && !triggersPos.includes('substance_stimulants')) {
     negList.push('ปฏิเสธการใช้สารเสพติดและสารกระตุ้นประสาท');
-  }
-  if (isFemale && rec.htnPregnancyStatus === 'none') {
-    negList.push('ไม่ได้ตั้งครรภ์');
   }
 
   rec.pertinentPositives = posList.length > 0 ? posList : ['ผู้ป่วยไม่ได้ระบุอาการร่วมเพิ่มเติม'];

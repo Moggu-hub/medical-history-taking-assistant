@@ -646,16 +646,9 @@ function renderBiteRapidHpi(patient) {
   const posList = [];
   const negList = [];
 
-  const bleedingStatus = patient.biteBleedingStatus || '';
-  if (bleedingStatus === 'pulsatile_massive') posList.push('มีเลือดไหลพุ่งตามชีพจร หรือเลือดออกมากผิดปกติ (Active Arterial Bleeding)');
-  else if (bleedingStatus === 'oozing_active') posList.push('ยังมีเลือดไหลซึมต่อเนื่องจากบาดแผล');
-  else if (bleedingStatus === 'oozing_stopped') posList.push('มีเลือดออกซึมจากแผลแต่หยุดไหลแล้ว (WHO Category III)');
-  else if (bleedingStatus === 'no_bleeding') negList.push('ไม่มีเลือดออกจากบาดแผล');
+  // Animal status, bleeding status, local infection, and systemic signs are rendered in top HPI bullets
   const animalTypes = Array.isArray(patient.biteAnimalTypes) ? patient.biteAnimalTypes : [];
   if (animalTypes.includes('bat')) posList.push('มีประวัติสัมผัสค้างคาว (Bat Exposure)');
-  const animalBehaviors = Array.isArray(patient.biteAnimalBehavior) ? patient.biteAnimalBehavior : [];
-  if (animalBehaviors.includes('stray_disappeared')) posList.push('สัตว์จรจัดหรือหนีหายไปแล้ว ติดตามดูอาการไม่ได้');
-  if (animalBehaviors.includes('unprovoked_abnormal')) posList.push('สัตว์กัดโดยไม่มีสาเหตุจูงใจ หรือมีอาการดุร้ายผิดปกติ');
   const headSigns = Array.isArray(patient.biteHeadSigns) ? patient.biteHeadSigns : [];
   if (headSigns.includes('large_laceration_tissue_defect')) posList.push('แผลฉีกขาดขนาดใหญ่ที่ศีรษะ/ใบหน้า หรือชิ้นเนื้อแหว่งหาย');
   if (headSigns.includes('eye_injury_vision_loss')) posList.push('แผลถูกลูกตาโดยตรง หรือตามัวลืมตาไม่ขึ้น');
@@ -666,14 +659,7 @@ function renderBiteRapidHpi(patient) {
   if (upperSigns.includes('finger_joint_swelling_cannot_flex_extend')) posList.push('ปวดบวมมากตามแนวข้อนิ้วมือ ขยับงอเหยียดนิ้วไม่ได้ (สงสัย Flexor Tenosynovitis)');
   if (upperSigns.includes('hand_numbness_loss_sensation')) posList.push('มีอาการชาหรือสูญเสียความรู้สึกที่มือ/นิ้วมือ');
   const infectionSigns = Array.isArray(patient.biteInfectionSigns) ? patient.biteInfectionSigns : [];
-  if (infectionSigns.includes('lymphangitis_lymphadenopathy')) posList.push('มีรอยแดงลามตามเส้นเลือด หรือก้อนนูนบวมเจ็บที่รักแร้/ขาหนีบ');
-  if (infectionSigns.includes('pus_purulent_discharge')) posList.push('มีหนองหรือน้ำเหลืองขุ่นไหลซึมจากแผล');
   const sysSigns = Array.isArray(patient.biteSystemicSigns) ? patient.biteSystemicSigns : [];
-  if (sysSigns.includes('fever_chills')) posList.push('มีไข้หนาวสั่น');
-  if (sysSigns.includes('dizziness_presyncope_shock')) posList.push('มีอาการหน้ามืด วูบ หรือเหงื่อแตกตัวเย็น');
-  if (sysSigns.includes('hydrophobia_aerophobia_agitation')) posList.push('มีอาการกลืนน้ำลำบาก กลัวน้ำ กลัวลม หรือกระสับกระส่าย');
-  if (infectionSigns.includes('no_local_infection')) negList.push('ไม่มีอาการบวมแดงร้อนหรือหนอง');
-  if (sysSigns.includes('no_systemic_signs')) negList.push('ไม่มีไข้หนาวสั่น และไม่มีอาการหน้ามืดช็อก');
 
   const hospRecordMap = {
     complete: 'มีประวัติกับ รพ.ราชบุรี ครบถ้วน (ดึงข้อมูลเดิมจากระบบ)',

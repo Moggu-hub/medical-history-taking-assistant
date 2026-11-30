@@ -671,14 +671,12 @@ function renderHemoptysisRapidHpi(patient) {
     negList.push('ปฏิเสธอาการไอนำมาก่อนหน้า');
   }
 
-  if (patient.hemoActiveStatus === 'status_stopped_completely') negList.push('เลือดหยุดไหลสนิทแล้ว');
   if (patient.hemoSmokingStatus === 'smoking_never') negList.push('ไม่เคยสูบบุหรี่');
 
   if (patient.hemoWarnNone) {
     negList.push('ปฏิเสธอาการเหนื่อยหอบ เจ็บหน้าอก ไอสำลักเลือด หน้ามืดวูบ และอาการบ่งชี้ลิ่มเลือดอุดตันที่ขา');
   } else {
     if (patient.hemoDyspnea === 'dyspnea_none') negList.push('ปฏิเสธอาการหายใจหอบเหนื่อย');
-    if (patient.hemoChestPainMaster === 'no') negList.push('ปฏิเสธอาการเจ็บหน้าอก');
     if (hasCard3Pos) {
       if (!warnSigns.includes('warn_choking_airway_threat')) negList.push('ปฏิเสธอาการไอสำลักเลือดหรือขวางทางเดินหายใจ');
       if (!warnSigns.some(k => syncopeKeys.includes(k)) && !warnParents.syncope) negList.push('ปฏิเสธหน้ามืด วูบ และเหงื่อแตกตัวเย็น');

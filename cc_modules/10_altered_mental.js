@@ -419,6 +419,14 @@ const AM_ONSET_MAP = {
   fluctuating_day_night: 'เป็นๆ หายๆ หรือสับสนช่วงเย็น-กลางคืน'
 };
 
+const AM_SCENE_MAP = {
+  found_bedroom_bed: 'พบนอนซึมบนเตียง/ในห้องนอน',
+  found_bathroom_fall: 'พบล้มหรือซึมในห้องน้ำ',
+  found_floor_home: 'พบล้มนอนบนพื้นภายในบ้าน',
+  found_outdoor_heat: 'พบนอกบ้าน/กลางแดด/ที่ทำงาน',
+  found_with_meds_bottle: 'พบซองยา ขวดสุรา หรือสารเคมีข้างตัว'
+};
+
 const AM_CONSCIOUS_MAP = {
   drowsy_lethargic: 'ซึมลง ปลุกตื่นง่ายเมื่อเรียก ลืมตาตอบได้ช้า',
   stupor_pain_only: 'หลับลึก ต้องเขย่าแรงๆ หรือกระตุ้นเจ็บจึงจะตื่น',
@@ -552,11 +560,7 @@ function updateAlteredMentalOutputs(patient) {
   const negatives = [];
 
   // Cognitive behaviors
-  if (patient.alteredMentalCogNone) {
-    negatives.push('ปฏิเสธพฤติกรรมสับสน เหม่อลอย กระสับกระส่าย ภาพหลอน หรือพูดเลอะเลือน');
-  } else {
-    cogs.forEach(k => { if (AM_COG_MAP[k]) positives.push(AM_COG_MAP[k]); });
-  }
+  // Cognitive & Behavioral flags are rendered in top HPI line '• การรู้คิดที่เปลี่ยนไป:' (avoid duplicating in Pertinent Positives)
 
   // Neuro flags
   const hasTraumaTime = patient.alteredMentalHeadTraumaTime || patient.alteredMentalRemoteTraumaTime;
@@ -716,6 +720,13 @@ function updateAlteredMentalOutputs(patient) {
   const reporterStr = AM_REPORTER_MAP[patient.alteredMentalReporter] || 'ไม่ได้ระบุ';
   const reporterExtra = `${patient.alteredMentalReporterRelation ? ` (${patient.alteredMentalReporterRelation})` : ''}${patient.alteredMentalReporterPhone ? ` โทร: ${patient.alteredMentalReporterPhone}` : ''}`;
 
+  const sceneKeys = Array.isArray(patient.alteredMentalSceneContext) ? patient.alteredMentalSceneContext : [];
+  const sceneDetail = (patient.alteredMentalSceneDetail || '').trim();
+  const sceneParts = sceneKeys.map(k => AM_SCENE_MAP[k] || k);
+  if (sceneDetail) sceneParts.push(sceneDetail);
+  const sceneStr = sceneParts.join(', ');
+  const sceneLine = sceneStr ? `\n• เหตุการณ์/สถานที่ที่พบ: ${sceneStr}` : '';
+
   const defaultRapid = `[Chief Complaint (CC)]
 ซึมลง / สับสนเฉียบพลัน / ระดับความรู้สึกตัวเปลี่ยนแปลง (Altered Mental Status) มา ${durationText}
 
@@ -723,7 +734,7 @@ function updateAlteredMentalOutputs(patient) {
 • ผู้ให้ประวัติ: ${reporterStr}${reporterExtra}
 • ระดับความสามารถเดิม (Baseline): ${baselineText}
 • รูปแบบการเริ่มมีอาการ: ${AM_ONSET_MAP[patient.alteredMentalOnsetPattern] || 'ไม่ได้ระบุ'}
-• เวลาปกติครั้งสุดท้าย (LSN): ${lsnText}
+• เวลาปกติครั้งสุดท้าย (LSN): ${lsnText}${sceneLine}
 • ระดับการตื่นตัวในขณะนี้: ${AM_CONSCIOUS_MAP[patient.alteredMentalLevelOfConsciousness] || 'ไม่ได้ระบุ'}
 • การรู้คิดที่เปลี่ยนไป: ${cogs.length > 0 ? cogs.map(k => AM_COG_MAP[k] || k).join(', ') : (patient.alteredMentalCogNone ? 'ปฏิเสธพฤติกรรมผิดปกติ' : 'ไม่ได้ระบุ')}
 
@@ -756,6 +767,7 @@ ${redFlags.length > 0
   const defaultNarrative = `ผู้ป่วย${genderLabel} อายุ ${patient.age || 'ไม่ได้ระบุ'} ปี มารับการตรวจด้วยอาการซึมลง / สับสนเฉียบพลัน ${durPhrase} ` +
     `ผู้ให้ประวัติ: ${reporterStr}${reporterExtra} ระดับเดิมก่อนป่วย: ${baselineText} ` +
     `เริ่มมีอาการแบบ${AM_ONSET_MAP[patient.alteredMentalOnsetPattern] || 'ไม่ได้ระบุรูปแบบ'} เวลาปกติครั้งสุดท้าย: ${lsnText} ` +
+    (sceneStr ? `เหตุการณ์/สถานที่ที่พบ: ${sceneStr} ` : '') +
     `ระดับการตื่นตัวในขณะนี้: ${AM_CONSCIOUS_MAP[patient.alteredMentalLevelOfConsciousness] || 'ไม่ได้ระบุ'} ` +
     `อาการร่วมสำคัญ: ${patient.pertinentPositives.join(', ')}`;
 
@@ -779,6 +791,8 @@ ${redFlags.length > 0
       informant_type: patient.alteredMentalReporter || null,
       baseline_status: patient.alteredMentalBaselineStatus || null,
       onset_pattern: patient.alteredMentalOnsetPattern || null,
+      scene_context: sceneKeys,
+      scene_detail: sceneDetail || '',
       last_seen_normal: {
         unknown: Boolean(patient.alteredMentalLsnUnknown),
         date: safeAmFormatDate(patient.alteredMentalLsnDate) || null,
@@ -978,6 +992,7 @@ const alteredMentalModule = {
     'alteredMentalDiarrheaFreq',
     'alteredMentalVomitFreq',
     'alteredMentalToxinDetails',
+    'alteredMentalSceneDetail',
     'alteredMentalAdditionalNotes'
   ],
 
@@ -1112,6 +1127,26 @@ const alteredMentalModule = {
                 <input type="checkbox" id="alteredMentalLsnUnknown" onchange="handleAlteredMentalLsnUnknownToggle(this)" class="rounded text-medical-600 focus:ring-medical-500 h-3.5 w-3.5 flex-shrink-0">
                 <span class="ml-3 text-xs font-semibold text-slate-800">ไม่ทราบเวลาปกติครั้งสุดท้ายแน่ชัด (ไม่ได้สังเกต / ไม่มีผู้พบเห็น)</span>
               </label>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100">
+            ${renderAmSysHeader({
+              label: '1.5 เหตุการณ์ร่วมและสถานที่ที่พบผู้ป่วย (ถ้ามี)',
+              icon: 'map-pin',
+              colorClass: 'bg-sky-100 text-sky-700'
+            })}
+            ${renderAmGrid('grid-cols-1 sm:grid-cols-2', [
+              { name: 'alteredMentalSceneContext', value: 'found_bedroom_bed', title: ['พบนอนซึมบนเตียง /', 'ในห้องนอน'] },
+              { name: 'alteredMentalSceneContext', value: 'found_bathroom_fall', title: ['พบล้มหรือซึม', 'ในห้องน้ำ'] },
+              { name: 'alteredMentalSceneContext', value: 'found_floor_home', title: ['พบล้มนอนบนพื้น', 'ภายในบ้าน'] },
+              { name: 'alteredMentalSceneContext', value: 'found_outdoor_heat', title: ['พบนอกบ้าน / กลางแดด', '/ ที่ทำงาน'] },
+              { name: 'alteredMentalSceneContext', value: 'found_with_meds_bottle', title: ['พบซองยา ขวดสุรา /', 'สารเคมีข้างตัว'], colSpan2: true }
+            ])}
+            <div class="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">ระบุสถานที่หรือเหตุการณ์ร่วมเพิ่มเติม (ถ้ามี):</label>
+              <input type="text" id="alteredMentalSceneDetail" placeholder="เช่น พบล้มหน้าคว่ำในห้องน้ำ, ขับรถจอดข้างทาง..."
+                class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-medical-500">
             </div>
           </div>
         </div>
@@ -1333,6 +1368,9 @@ const alteredMentalModule = {
       handleAlteredMentalLsnUnknownToggle(lsnUnknownEl);
     }
 
+    setChecks('alteredMentalSceneContext', Array.isArray(patient.alteredMentalSceneContext) ? patient.alteredMentalSceneContext : []);
+    setVal('alteredMentalSceneDetail', patient.alteredMentalSceneDetail || '');
+
     setRadio('alteredMentalLevelOfConsciousness', patient.alteredMentalLevelOfConsciousness);
 
     const cogList = Array.isArray(patient.alteredMentalCognitiveBehaviors) ? patient.alteredMentalCognitiveBehaviors : [];
@@ -1429,7 +1467,7 @@ const alteredMentalModule = {
       'alteredMentalCognitiveBehaviors', 'alteredMentalNeuroFlags',
       'alteredMentalSystemicFlags', 'alteredMentalAbdpainLocs',
       'alteredMentalDiarrheaStools', 'alteredMentalVomitContents',
-      'alteredMentalRiskPrecipitants'
+      'alteredMentalRiskPrecipitants', 'alteredMentalSceneContext'
     ].forEach(n => queryAmAll(`input[name="${n}"]`).forEach(cb => { cb.checked = false; }));
 
     [
@@ -1476,6 +1514,8 @@ const alteredMentalModule = {
     const alteredMentalLsnUnknown = Boolean(getAmEl('alteredMentalLsnUnknown')?.checked);
     const alteredMentalLsnDate = alteredMentalLsnUnknown ? '' : (getAmEl('alteredMentalLsnDate')?.value?.trim() || '');
     const alteredMentalLsnTime = alteredMentalLsnUnknown ? '' : (getAmEl('alteredMentalLsnTime')?.value?.trim() || '');
+    const alteredMentalSceneContext = getChecks('alteredMentalSceneContext');
+    const alteredMentalSceneDetail = getAmEl('alteredMentalSceneDetail')?.value?.trim() || '';
 
     const alteredMentalLevelOfConsciousness = getRadio('alteredMentalLevelOfConsciousness');
     const alteredMentalCognitiveBehaviors = getChecks('alteredMentalCognitiveBehaviors');
@@ -1542,6 +1582,8 @@ const alteredMentalModule = {
       alteredMentalLsnUnknown,
       alteredMentalLsnDate,
       alteredMentalLsnTime,
+      alteredMentalSceneContext,
+      alteredMentalSceneDetail,
       alteredMentalLevelOfConsciousness,
       alteredMentalCognitiveBehaviors,
       alteredMentalCogNone,
@@ -1599,6 +1641,8 @@ const alteredMentalModule = {
       alteredMentalLsnDate: '22/10/2026',
       alteredMentalLsnTime: '06:30',
       alteredMentalLsnUnknown: false,
+      alteredMentalSceneContext: ['found_bedroom_bed'],
+      alteredMentalSceneDetail: 'พบนอนซึมบนเตียงในห้องนอนหลังฉีดอินซูลิน',
       alteredMentalLevelOfConsciousness: 'stupor_pain_only',
       alteredMentalCognitiveBehaviors: ['inattention_unfocused', 'speech_slurred_or_incoherent', 'poor_intake_refusal'],
       alteredMentalNeuroFlags: ['none_neuro_flags'],

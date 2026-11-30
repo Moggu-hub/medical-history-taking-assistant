@@ -428,6 +428,10 @@ for (const p of patients) {
           }
         }
       }
+      if (/• Pertinent (?:Positives|Negatives):[^\n]*\S/.test(hpiText)) {
+        console.error(`❌ Inline non-bulleted Pertinent Positives/Negatives for ${p.id} (${p.chief_complaint}) (C-AP21)`);
+        rapidDeDuplicationErrors++;
+      }
       const posMatch = hpiText.match(/• Pertinent Positives:\s*\n([\s\S]*?)(?=\n• Pertinent Negatives:|$)/);
       if (posMatch) {
         const posLines = posMatch[1].trim().split('\n').map(l => l.trim()).filter(Boolean);
@@ -1416,21 +1420,22 @@ assert(
   const EXPECTED_PED_IDS = [
     'pediatric_head_injury', 'pediatric_fever', 'pediatric_dyspnea',
     'pediatric_abdpain', 'pediatric_vomiting', 'pediatric_seizure',
-    'pediatric_lethargy', 'pediatric_gi_bleed', 'pediatric_chest_syncope'
+    'pediatric_lethargy', 'pediatric_gi_bleed', 'pediatric_chestpain',
+    'pediatric_palpitation', 'pediatric_syncope'
   ];
   assert(
     EXPECTED_PED_IDS.every(pid => !adultGridHtml.includes(pid) && pedGridHtml.includes(pid)) &&
     pedSectionEl && !pedSectionEl.classList.contains('hidden'),
-    'Landing zone isolates all 9 Pediatric CCs exclusively into #pediatricCcGrid (#pediatricCcSection)'
+    'Landing zone isolates all 11 Pediatric CCs exclusively into #pediatricCcGrid (#pediatricCcSection)'
   );
   const headBoundToAdult = vm.runInContext(
-    "Boolean(ADULT_TO_PEDIATRIC_CC_MAP && Object.values(ADULT_TO_PEDIATRIC_CC_MAP).some(v => v.targetCc === 'pediatric_head_injury'))",
+    "Boolean(ADULT_TO_PEDIATRIC_CC_MAP?.head_injury?.targetCc === 'pediatric_head_injury' && PEDIATRIC_TO_ADULT_CC_MAP?.pediatric_head_injury?.targetCc === 'head_injury')",
     sandbox
   );
   const adultMapKeysCount = vm.runInContext('Object.keys(ADULT_TO_PEDIATRIC_CC_MAP || {}).length', sandbox);
   assert(
-    !headBoundToAdult && adultMapKeysCount === 11,
-    'ADULT_TO_PEDIATRIC_CC_MAP binds 11 Adult medical CCs without binding pediatric_head_injury'
+    headBoundToAdult && adultMapKeysCount === 12,
+    'ADULT_TO_PEDIATRIC_CC_MAP binds 12 Adult CCs including bidirectional head_injury <-> pediatric_head_injury'
   );
 
   const testAgeInput = elementsById.get('patientAgeInput');
@@ -1477,13 +1482,13 @@ assert(
     'Pediatric CC reveals age unit & weight, swaps PMH to pediatric, and locks questions until age is entered'
   );
 
-  if (testAgeInput) testAgeInput.value = '2';
+  if (testAgeInput) testAgeInput.value = '3';
   if (testAgeUnit) testAgeUnit.value = 'months';
   sandbox.handlePatientAgeChange();
   assert(
     testQContainer && !testQContainer.classList.contains('hidden') &&
-    testGateTitle && testGateTitle.textContent.includes('< 3 เดือน'),
-    'Pediatric Fever at 2 months unlocks questions and detects "< 3 เดือน" bracket'
+    testGateTitle && testGateTitle.textContent.includes('≤ 3 เดือน'),
+    'Pediatric Fever at 3 months unlocks questions and detects "≤ 3 เดือน" bracket'
   );
 
   if (testAgeInput) testAgeInput.value = '3';
@@ -1492,7 +1497,16 @@ assert(
   assert(
     testQContainer && !testQContainer.classList.contains('hidden') &&
     testGateTitle && testGateTitle.textContent.includes('3 เดือน – 5 ปี'),
-    'Pediatric Fever at 3 years unlocks questions and detects "3 เดือน – 5 ปี" bracket'
+    'Pediatric Fever at 3 years unlocks questions and detects "> 3 เดือน – 5 ปี" bracket'
+  );
+
+  if (testAgeInput) testAgeInput.value = '5';
+  if (testAgeUnit) testAgeUnit.value = 'years';
+  sandbox.handlePatientAgeChange();
+  assert(
+    testQContainer && !testQContainer.classList.contains('hidden') &&
+    testGateTitle && testGateTitle.textContent.includes('3 เดือน – 5 ปี'),
+    'Pediatric Fever at 5 years (== maxAgeYears) stays unlocked in "> 3 เดือน – 5 ปี" bracket'
   );
 
   if (testAgeInput) testAgeInput.value = '6';
@@ -1502,15 +1516,25 @@ assert(
     testQContainer && testQContainer.classList.contains('hidden') &&
     testSwitchAdult && !testSwitchAdult.classList.contains('hidden') &&
     testGateTitle && testGateTitle.textContent.includes('< 5 ปี'),
-    'Pediatric Fever at 6 years (>= maxAgeYears) re-locks questions and reveals Adult switch button'
+    'Pediatric Fever at 6 years (> maxAgeYears) re-locks questions and reveals Adult switch button'
   );
 
   const neoBracket = sandbox.resolvePediatricAgeBracket('pediatric_seizure', 14, 'days');
+  const seiAt1m = sandbox.resolvePediatricAgeBracket('pediatric_seizure', 1, 'months');
   const abdBracket = sandbox.resolvePediatricAgeBracket('pediatric_abdpain', 2, 'years');
+  const abdAt3y = sandbox.resolvePediatricAgeBracket('pediatric_abdpain', 3, 'years');
+  const dysAt6m = sandbox.resolvePediatricAgeBracket('pediatric_dyspnea', 6, 'months');
+  const dysAt5y = sandbox.resolvePediatricAgeBracket('pediatric_dyspnea', 5, 'years');
+  const dysAt6y = sandbox.resolvePediatricAgeBracket('pediatric_dyspnea', 6, 'years');
   assert(
     neoBracket?.status === 'valid' && neoBracket?.bracket?.id === 'lt_1m' &&
-    abdBracket?.status === 'valid' && abdBracket?.bracket?.id === '3m_to_3y',
-    'resolvePediatricAgeBracket converts days/months/years accurately across Pediatric brackets'
+    seiAt1m?.status === 'valid' && seiAt1m?.bracket?.id === 'lt_1m' &&
+    abdBracket?.status === 'valid' && abdBracket?.bracket?.id === '3m_to_3y' &&
+    abdAt3y?.status === 'valid' && abdAt3y?.bracket?.id === '3m_to_3y' &&
+    dysAt6m?.status === 'valid' && dysAt6m?.bracket?.id === 'lt_6m' &&
+    dysAt5y?.status === 'valid' && dysAt5y?.bracket?.id === '6m_to_5y' &&
+    dysAt6y?.status === 'valid' && dysAt6y?.bracket?.id === '5y_to_15y',
+    'resolvePediatricAgeBracket handles days/months/years and enforces inclusive upper bound (min, max] across all Pediatric CCs'
   );
 
   // Clean restore

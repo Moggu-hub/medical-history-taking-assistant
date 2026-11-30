@@ -684,18 +684,7 @@ function updateSyncopeOutputs(patient) {
     else negatives.push('ไม่มีปัสสาวะหรืออุจจาระราด');
   }
 
-  if (hasFallYes) positives.push(fallStr);
-  else if (patient.syncopeFallInjury === 'no') negatives.push('ไม่มีบาดเจ็บหรือศีรษะกระแทกพื้นจากการล้ม');
-
-  if (patient.syncope_post_none || postSxRaw.includes('post_none_asymptomatic')) {
-    negatives.push('ไม่มีอาการผิดปกติหลังฟื้นคืนสติ');
-  } else {
-    postSxRaw.forEach(s => {
-      if (s !== 'post_none_asymptomatic' && SYNCOPE_LABELS.postSymptom[s]) {
-        positives.push(SYNCOPE_LABELS.postSymptom[s]);
-      }
-    });
-  }
+  // Fall injury & post-recovery status are rendered on top HPI line '• อาการหลังฟื้นและการบาดเจ็บ:'
 
   const risksRaw = Array.isArray(patient.syncopeRiskFactors) ? patient.syncopeRiskFactors : [];
   const riskLabels = risksRaw
@@ -714,11 +703,7 @@ function updateSyncopeOutputs(patient) {
   }
 
   if (positives.length === 0) {
-    if (patient.syncopeConsciousnessLevel && patient.syncopeConsciousnessLevel !== 'unspecified') {
-      positives.push(`${consciousStr} (${postureStr})`);
-    } else {
-      positives.push('ผู้ป่วยไม่ได้ระบุอาการร่วมเพิ่มเติม');
-    }
+    positives.push('ผู้ป่วยไม่ได้ระบุอาการร่วมเพิ่มเติม');
   }
 
   patient.pertinentPositives = positives;

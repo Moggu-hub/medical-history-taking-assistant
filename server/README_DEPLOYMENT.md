@@ -32,7 +32,7 @@ docker compose up -d --build
 
 1. **ติดตั้งภายในวง LAN รพ.:** นำโค้ดทั้งหมดพร้อม `docker-compose.yml` และ `server/schema.sql` ไปวางบน Server ภายในโรงพยาบาล หรือชี้ `DATABASE_URL` ไปยัง PostgreSQL Server กลางของ รพ. (`DB_CLIENT=postgres`)
 2. **โครงสร้างตารางพร้อมต่อยอด (`server/schema.sql`):**
-   - `er_encounters`: แยกคอลัมน์ค้นหาหลัก (`id`, `queue_number`, `hn`, `chief_complaint`, `status`, `completed_at`, `archived_at`) และเก็บข้อมูลเฉพาะของ 33+ CC ไว้ใน `intake_json` (JSONB)
+   - `er_encounters`: แยกคอลัมน์ค้นหาหลัก (`id`, `queue_number`, `hn`, `chief_complaint`, `status`, `completed_at`, `archived_at`) และเก็บข้อมูลเฉพาะของ **45 Active CCs (ผู้ใหญ่ 34 + เด็ก 11)** ไว้ใน `intake_json` (JSONB)
    - `user_feedbacks`: แยกตารางคำแนะนำ/แจ้งปัญหา (`created_at`, `app_version`, `cc_id`, `cc_title`, `source_role`, `category`, `message`, `status`) อิสระจากเคสผู้ป่วย และดาวน์โหลดเป็นไฟล์ Excel-compatible CSV ได้ที่ `/api/feedback/export.csv`
 3. **ระบบล้างเคสเก่าอัตโนมัติ (Zero-Disruption TTL):**
    - ตัวตั้งเวลาบนเซิร์ฟเวอร์ทำงานทุก `CLEANUP_INTERVAL_MIN` นาที (ค่าเริ่มต้น 30 นาที)
@@ -43,3 +43,6 @@ docker compose up -d --build
    - เซิร์ฟเวอร์จะเข้ารหัส API Key ด้วย **AES-256-GCM** และจัดเก็บลงตาราง `app_settings` (ไม่ส่งคีย์จริงกลับไปยังเบราว์เซอร์ใดๆ)
    - แพทย์ทุกท่านจากทุกอุปกรณ์ (PC / iPad / มือถือ) สามารถกด **1-Click AI Consultant** ได้ทันทีผ่าน `/api/ai/consult` โดยไม่ต้องกรอก API Key ใหม่
    - แนะนำให้ตั้งค่า `AI_KEY_SECRET` ในไฟล์ `.env` เมื่อรัน Production/Docker เพื่อใช้เป็นกุญแจเข้ารหัสกลางคงที่ข้ามการอัปเกรดคอนเทนเนอร์
+5. **การอัปเดตโค้ดบน Pilot VPS กิ่ง `pilot-vps` (`er-assistant` @ `PORT=3001`):**
+   - `docker-compose.yml` บนกิ่ง `pilot-vps` ดาวน์โหลด tarball ล่าสุดจาก `refs/heads/pilot-vps` ทุกครั้งที่สตาร์ท/รีสตาร์ทคอนเทนเนอร์ `er-assistant` และเก็บฐานข้อมูลไว้ใน Named Volume `er_patient_data:/app/data`
+   - เมื่อมีอัปเดตใหม่บน `pilot-vps` ให้ใช้ `docker compose up -d --force-recreate er-assistant` (หรือ `docker restart er-assistant`) **ห้ามใช้คำสั่ง `docker compose down -v`** เพื่อป้องกันการลบ volume `er_patient_data`

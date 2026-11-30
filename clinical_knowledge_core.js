@@ -33,7 +33,7 @@ const PATIENT_TITLES = [
   { value: 'ด.ญ. (Miss)', labelTh: 'ด.ญ. (Miss)', gender: 'หญิง', genderEn: 'Female' }
 ];
 
-// 2. 28 ER CHIEF COMPLAINTS REGISTRY
+// 2. ER CHIEF COMPLAINTS REGISTRY (Adult + Pediatric)
 const CHIEF_COMPLAINTS = [
   { id: 'abdpain', schemaCode: 'abdominal_pain', titleTh: 'ปวดท้อง', titleEn: 'Abdominal pain', icon: 'utensils', active: true, phase: 2 },
   { id: 'chestpain', schemaCode: 'chest_pain', titleTh: 'เจ็บแน่นหน้าอก', titleEn: 'Chest pain', icon: 'heart', active: true, phase: 3 },
@@ -68,16 +68,24 @@ const CHIEF_COMPLAINTS = [
   { id: 'animal_bite', schemaCode: 'mammalian_bite', titleTh: 'สุนัข แมว สัตว์เลี้ยงลูกด้วยนมกัด', titleEn: 'Animal / Dog / Cat bites (Rabies risk)', icon: 'paw-print', active: true, phase: 10 },
   { id: 'venomous_bite', schemaCode: 'venomous_bite_sting', titleTh: 'แมลง / งู / สัตว์มีพิษกัดต่อย', titleEn: 'Insect sting / Snake & Venomous creature bites', icon: 'bug', active: true, phase: 10 },
   { id: 'poisoning', schemaCode: 'poisoning_overdose', titleTh: 'ได้รับสารพิษ / กินยาเกินขนาด', titleEn: 'Poisoning / Drug overdose', icon: 'skull', active: true, phase: 10 },
+  { id: 'fracture_deformity', schemaCode: 'fracture_deformity', titleTh: 'กระดูกหัก / ผิดรูป', titleEn: 'Fracture / Deformity', icon: 'bone', active: false, phase: 12 },
+  { id: 'foreign_body_throat', schemaCode: 'foreign_body_throat', titleTh: 'สิ่งแปลกปลอม / ก้างปลาติดคอ', titleEn: 'Foreign body / Fishbone in throat', icon: 'alert-circle', active: false, phase: 12 },
+  { id: 'ear_pain', schemaCode: 'ear_pain', titleTh: 'ปวดหู', titleEn: 'Ear pain / Otalgia', icon: 'ear', active: false, phase: 12 },
+  { id: 'eye_pain', schemaCode: 'eye_pain', titleTh: 'ปวดตา / เจ็บตา', titleEn: 'Eye pain / Ocular pain', icon: 'eye', active: false, phase: 12 },
+  { id: 'blurred_vision', schemaCode: 'blurred_vision', titleTh: 'ตาเบลอ / มองไม่เห็น / มองไม่ชัด', titleEn: 'Blurred vision / Vision loss', icon: 'eye-off', active: false, phase: 12 },
+  { id: 'head_injury', schemaCode: 'head_injury', titleTh: 'บาดเจ็บศีรษะ', titleEn: 'Head injury / Head trauma', icon: 'bandage', active: true, phase: 12 },
   // Pediatric Chief Complaints Zone (แยกกลุ่มอาการเฉพาะผู้ป่วยเด็กไว้ด้านล่าง)
-  { id: 'pediatric_head_injury', schemaCode: 'pediatric_head_injury', titleTh: 'บาดเจ็บศีรษะ ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Head Injury (< 15 yrs)', icon: 'baby', active: false, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_2y', labelTh: 'อายุน้อยกว่า 2 ปี (< 2 ปี)', minMonths: 0, maxMonths: 24 }, { id: '2y_to_15y', labelTh: 'อายุ 2 – 15 ปี', minMonths: 24, maxMonths: 180 }] },
-  { id: 'pediatric_fever', schemaCode: 'pediatric_fever', titleTh: 'ไข้ ในเด็กอายุ < 5 ปี', titleEn: 'Pediatric Fever (< 5 yrs)', icon: 'flame', active: false, isPediatric: true, maxAgeYears: 5, phase: 11, ageBrackets: [{ id: 'lt_3m', labelTh: 'อายุน้อยกว่า 3 เดือน (< 3 เดือน)', minMonths: 0, maxMonths: 3 }, { id: '3m_to_5y', labelTh: 'อายุ 3 เดือน – 5 ปี', minMonths: 3, maxMonths: 60 }] },
-  { id: 'pediatric_dyspnea', schemaCode: 'pediatric_dyspnea', titleTh: 'เหนื่อย / หายใจหอบ ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Dyspnea (< 15 yrs)', icon: 'wind', active: false, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_6m', labelTh: 'อายุน้อยกว่า 6 เดือน (< 6 เดือน)', minMonths: 0, maxMonths: 6 }, { id: '6m_to_5y', labelTh: 'อายุ 6 เดือน – 5 ปี', minMonths: 6, maxMonths: 60 }, { id: '5y_to_15y', labelTh: 'อายุ 5 – 15 ปี', minMonths: 60, maxMonths: 180 }] },
-  { id: 'pediatric_abdpain', schemaCode: 'pediatric_abdpain', titleTh: 'ปวดท้อง ในเด็กอายุ < 12 ปี', titleEn: 'Pediatric Abdominal Pain (< 12 yrs)', icon: 'utensils', active: false, isPediatric: true, maxAgeYears: 12, phase: 11, ageBrackets: [{ id: 'lt_3m', labelTh: 'อายุน้อยกว่า 3 เดือน (< 3 เดือน)', minMonths: 0, maxMonths: 3 }, { id: '3m_to_3y', labelTh: 'อายุ 3 เดือน – 3 ปี', minMonths: 3, maxMonths: 36 }, { id: '3y_to_12y', labelTh: 'อายุ 3 – 12 ปี', minMonths: 36, maxMonths: 144 }] },
-  { id: 'pediatric_vomiting', schemaCode: 'pediatric_vomiting', titleTh: 'คลื่นไส้ / อาเจียน ในเด็กอายุ < 12 ปี', titleEn: 'Pediatric Vomiting (< 12 yrs)', icon: 'frown', active: false, isPediatric: true, maxAgeYears: 12, phase: 11, ageBrackets: [{ id: 'lt_3m', labelTh: 'อายุน้อยกว่า 3 เดือน (< 3 เดือน)', minMonths: 0, maxMonths: 3 }, { id: '3m_to_12y', labelTh: 'อายุ 3 เดือน – 12 ปี', minMonths: 3, maxMonths: 144 }] },
-  { id: 'pediatric_seizure', schemaCode: 'pediatric_seizure', titleTh: 'ชัก / เกร็งกระตุก ในเด็กอายุ < 6 ปี', titleEn: 'Pediatric Seizure (< 6 yrs)', icon: 'zap', active: false, isPediatric: true, maxAgeYears: 6, phase: 11, ageBrackets: [{ id: 'lt_1m', labelTh: 'ทารกแรกเกิด (< 1 เดือน)', minMonths: 0, maxMonths: 1 }, { id: '1m_to_6m', labelTh: 'อายุ 1 – 6 เดือน', minMonths: 1, maxMonths: 6 }, { id: '6m_to_6y', labelTh: 'อายุ 6 เดือน – 6 ปี', minMonths: 6, maxMonths: 72 }] },
-  { id: 'pediatric_lethargy', schemaCode: 'pediatric_lethargy', titleTh: 'ซึมลง / ไม่ดูดนม / อ่อนเพลีย ในเด็กอายุ < 1 ปี', titleEn: 'Infant Lethargy / Poor Feeding (< 1 yr)', icon: 'battery-low', active: false, isPediatric: true, maxAgeYears: 1, phase: 11, ageBrackets: [{ id: 'lt_1m', labelTh: 'ทารกแรกเกิด (< 1 เดือน)', minMonths: 0, maxMonths: 1 }, { id: '1m_to_12m', labelTh: 'อายุ 1 – 12 เดือน (< 1 ปี)', minMonths: 1, maxMonths: 12 }] },
-  { id: 'pediatric_gi_bleed', schemaCode: 'pediatric_gi_bleed', titleTh: 'อาเจียนเป็นเลือด / ถ่ายดำ / ถ่ายเป็นเลือดสด ในเด็กอายุ < 10 ปี', titleEn: 'Pediatric GI Bleeding (< 10 yrs)', icon: 'alert-triangle', active: false, isPediatric: true, maxAgeYears: 10, phase: 11, ageBrackets: [{ id: 'lt_1y', labelTh: 'อายุน้อยกว่า 1 ปี (< 1 ปี)', minMonths: 0, maxMonths: 12 }, { id: '1y_to_10y', labelTh: 'อายุ 1 – 10 ปี', minMonths: 12, maxMonths: 120 }] },
-  { id: 'pediatric_chest_syncope', schemaCode: 'pediatric_chest_syncope', titleTh: 'เจ็บแน่นหน้าอก / ใจสั่น / หมดสติวูบ ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Chest Pain / Palpitations / Syncope (< 15 yrs)', icon: 'heart', active: false, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_15y', labelTh: 'เด็ก/วัยรุ่น อายุน้อยกว่า 15 ปี (< 15 ปี)', minMonths: 0, maxMonths: 180 }] }
+  { id: 'pediatric_head_injury', schemaCode: 'pediatric_head_injury', titleTh: 'บาดเจ็บศีรษะ ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Head Injury (< 15 yrs)', icon: 'baby', active: true, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_2y', labelTh: 'เด็กเล็ก (≤ 2 ปี)', minMonths: 0, maxMonths: 24 }, { id: '2y_to_15y', labelTh: 'เด็กโต / วัยรุ่น (> 2 – 15 ปี)', minMonths: 24, maxMonths: 180 }] },
+  { id: 'pediatric_fever', schemaCode: 'pediatric_fever', titleTh: 'ไข้ ในเด็กอายุ < 5 ปี', titleEn: 'Pediatric Fever (< 5 yrs)', icon: 'flame', active: true, isPediatric: true, maxAgeYears: 5, phase: 11, ageBrackets: [{ id: 'lt_3m', labelTh: 'แรกเกิด – 3 เดือน (≤ 3 เดือน)', minMonths: 0, maxMonths: 3 }, { id: '3m_to_5y', labelTh: 'มากกว่า 3 เดือน – 5 ปี (> 3 เดือน – 5 ปี)', minMonths: 3, maxMonths: 60 }] },
+  { id: 'pediatric_dyspnea', schemaCode: 'pediatric_dyspnea', titleTh: 'เหนื่อย / หายใจหอบ ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Dyspnea (< 15 yrs)', icon: 'wind', active: true, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_6m', labelTh: 'แรกเกิด – 6 เดือน (≤ 6 เดือน)', minMonths: 0, maxMonths: 6 }, { id: '6m_to_5y', labelTh: 'มากกว่า 6 เดือน – 5 ปี (> 6 เดือน – ≤ 5 ปี)', minMonths: 6, maxMonths: 60 }, { id: '5y_to_15y', labelTh: 'มากกว่า 5 – 15 ปี (> 5 – 15 ปี)', minMonths: 60, maxMonths: 180 }] },
+  { id: 'pediatric_abdpain', schemaCode: 'pediatric_abdpain', titleTh: 'ปวดท้อง ในเด็กอายุ < 12 ปี', titleEn: 'Pediatric Abdominal Pain (< 12 yrs)', icon: 'utensils', active: true, isPediatric: true, maxAgeYears: 12, phase: 11, ageBrackets: [{ id: 'lt_3m', labelTh: 'แรกเกิด – 3 เดือน (≤ 3 เดือน)', minMonths: 0, maxMonths: 3 }, { id: '3m_to_3y', labelTh: 'มากกว่า 3 เดือน – 3 ปี (> 3 เดือน – ≤ 3 ปี)', minMonths: 3, maxMonths: 36 }, { id: '3y_to_12y', labelTh: 'มากกว่า 3 – 12 ปี (> 3 – 12 ปี)', minMonths: 36, maxMonths: 144 }] },
+  { id: 'pediatric_vomiting', schemaCode: 'pediatric_vomiting', titleTh: 'คลื่นไส้ / อาเจียน ในเด็กอายุ < 12 ปี', titleEn: 'Pediatric Vomiting (< 12 yrs)', icon: 'frown', active: true, isPediatric: true, maxAgeYears: 12, phase: 11, ageBrackets: [{ id: 'lt_3m', labelTh: 'แรกเกิด – 3 เดือน (≤ 3 เดือน)', minMonths: 0, maxMonths: 3 }, { id: '3m_to_3y', labelTh: 'มากกว่า 3 เดือน – 3 ปี (> 3 เดือน – ≤ 3 ปี)', minMonths: 3, maxMonths: 36 }, { id: '3y_to_12y', labelTh: 'มากกว่า 3 – 12 ปี (> 3 – 12 ปี)', minMonths: 36, maxMonths: 144 }] },
+  { id: 'pediatric_seizure', schemaCode: 'pediatric_seizure', titleTh: 'ชัก / เกร็งกระตุก ในเด็กอายุ < 6 ปี', titleEn: 'Pediatric Seizure (< 6 yrs)', icon: 'zap', active: true, isPediatric: true, maxAgeYears: 6, phase: 11, ageBrackets: [{ id: 'lt_1m', labelTh: 'ทารกแรกเกิด (≤ 1 เดือน)', minMonths: 0, maxMonths: 1 }, { id: '1m_to_6m', labelTh: 'ทารกเล็ก (> 1 – ≤ 6 เดือน)', minMonths: 1, maxMonths: 6 }, { id: '6m_to_6y', labelTh: 'เด็กเล็ก (> 6 เดือน – 6 ปี)', minMonths: 6, maxMonths: 72 }] },
+  { id: 'pediatric_lethargy', schemaCode: 'pediatric_lethargy', titleTh: 'ซึมลง / ไม่ดูดนม / อ่อนเพลีย ในเด็กอายุ < 1 ปี', titleEn: 'Infant Lethargy / Poor Feeding (< 1 yr)', icon: 'battery-low', active: true, isPediatric: true, maxAgeYears: 1, phase: 11, ageBrackets: [{ id: 'lt_1m', labelTh: 'ทารกแรกเกิด (≤ 1 เดือน)', minMonths: 0, maxMonths: 1 }, { id: '1m_to_12m', labelTh: 'ทารก (> 1 – 12 เดือน)', minMonths: 1, maxMonths: 12 }] },
+  { id: 'pediatric_gi_bleed', schemaCode: 'pediatric_gi_bleed', titleTh: 'อาเจียนเป็นเลือด / ถ่ายดำ / ถ่ายเป็นเลือดสด ในเด็กอายุ < 10 ปี', titleEn: 'Pediatric GI Bleeding (< 10 yrs)', icon: 'alert-triangle', active: true, isPediatric: true, maxAgeYears: 10, phase: 11, ageBrackets: [{ id: 'lt_1m', labelTh: 'ทารกแรกเกิด (≤ 1 เดือน)', minMonths: 0, maxMonths: 1 }, { id: '1m_to_1y', labelTh: 'ทารก (> 1 เดือน – ≤ 1 ปี)', minMonths: 1, maxMonths: 12 }, { id: '1y_to_10y', labelTh: 'เด็ก (> 1 – 10 ปี)', minMonths: 12, maxMonths: 120 }] },
+  { id: 'pediatric_chestpain', schemaCode: 'pediatric_chestpain', titleTh: 'เจ็บแน่นหน้าอก ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Chest Pain (< 15 yrs)', icon: 'heart', active: true, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_5y', labelTh: 'เด็กเล็ก (≤ 5 ปี)', minMonths: 0, maxMonths: 60 }, { id: '5y_to_15y', labelTh: 'เด็กโต / วัยรุ่น (> 5 – 15 ปี)', minMonths: 60, maxMonths: 180 }] },
+  { id: 'pediatric_palpitation', schemaCode: 'pediatric_palpitation', titleTh: 'ใจสั่น ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Palpitations (< 15 yrs)', icon: 'activity', active: true, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_1y', labelTh: 'ทารก (≤ 1 ปี)', minMonths: 0, maxMonths: 12 }, { id: '1y_to_5y', labelTh: 'เด็กเล็ก (> 1 – ≤ 5 ปี)', minMonths: 12, maxMonths: 60 }, { id: '5y_to_15y', labelTh: 'เด็กโต / วัยรุ่น (> 5 – 15 ปี)', minMonths: 60, maxMonths: 180 }] },
+  { id: 'pediatric_syncope', schemaCode: 'pediatric_syncope', titleTh: 'หมดสติวูบ ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Syncope (< 15 yrs)', icon: 'sparkles', active: true, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_1y', labelTh: 'ทารก (≤ 1 ปี)', minMonths: 0, maxMonths: 12 }, { id: '1y_to_5y', labelTh: 'เด็กวัยหัดเดิน–อนุบาล (> 1 – ≤ 5 ปี)', minMonths: 12, maxMonths: 60 }, { id: '5y_to_15y', labelTh: 'เด็กโต / วัยรุ่น (> 5 – 15 ปี)', minMonths: 60, maxMonths: 180 }] }
 ];
 
 // 3. STRUCTURED CLINICAL ALGORITHM SPECIFICATION (สำหรับทีมพัฒนา HIS ดึงชุดคำถามและเงื่อนไข)
@@ -89,8 +97,7 @@ const CLINICAL_KNOWLEDGE_BASE = {
     dualTranslation: 'แปลงภาษาชาวบ้านฝั่งคนไข้ เป็นศัพท์แพทย์ภาษาไทย (Clinical Note) และ JSON ภาษาอังกฤษ (API Schema) อัตโนมัติ',
     progressiveDisclosure: 'ซ่อนคำถามเจาะลึกไว้ก่อน และแสดงเฉพาะเมื่อผู้ป่วยเลือกอาการตั้งต้นที่เกี่ยวข้อง'
   },
-  algorithms: {
-  }
+  algorithms: {}
 };
 
 // 4. 1-CLICK MEDICAL AI CONSULTANT CONFIGURATION (PDPA-COMPLIANT & GEMINI/OPENAI READY)
@@ -116,11 +123,7 @@ function mountCcQuestionnaireHtml(mod) {
   }
 }
 
-function mountAllCcQuestionnaires() {
-  Object.values(CC_MODULES).forEach(mod => {
-    mountCcQuestionnaireHtml(mod);
-  });
-}
+function mountAllCcQuestionnaires() { Object.values(CC_MODULES).forEach(mod => mountCcQuestionnaireHtml(mod)); }
 
 function registerCcModule(mod) {
   if (!mod || !mod.id) return;
@@ -160,9 +163,7 @@ function registerCcModule(mod) {
   }
 }
 
-function getCcModule(ccIdOrRecordCc) {
-  return CC_MODULES[ccIdOrRecordCc] || null;
-}
+function getCcModule(ccIdOrRecordCc) { return CC_MODULES[ccIdOrRecordCc] || null; }
 
 function getSeedPatients() {
   const sorted = [...SEED_PATIENTS_REGISTRY].sort((a, b) =>
@@ -641,10 +642,7 @@ function openTriageSimulatorModal() {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
-function closeTriageSimulatorModal() {
-  const m = document.getElementById('triageStationModal');
-  if (m) m.classList.add('hidden');
-}
+function closeTriageSimulatorModal() { document.getElementById('triageStationModal')?.classList.add('hidden'); }
 
 function handleTriageEsiChange() {
   const esi = parseInt(document.getElementById('triageEsiSelect')?.value || '3', 10);
@@ -754,10 +752,7 @@ function generateTriageTicket() {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
-function closeTriageTicketModal() {
-  const m = document.getElementById('triageTicketModal');
-  if (m) m.classList.add('hidden');
-}
+function closeTriageTicketModal() { document.getElementById('triageTicketModal')?.classList.add('hidden'); }
 
 function printTriageTicket() {
   if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
@@ -927,9 +922,10 @@ const ADULT_TO_PEDIATRIC_CC_MAP = {
   altered_mental: { targetCc: 'pediatric_lethargy', maxAgeYears: 1, label: 'ซึมลง / ไม่ดูดนม / อ่อนเพลีย ในเด็กอายุ < 1 ปี' },
   weakness: { targetCc: 'pediatric_lethargy', maxAgeYears: 1, label: 'ซึมลง / ไม่ดูดนม / อ่อนเพลีย ในเด็กอายุ < 1 ปี' },
   gi_bleed: { targetCc: 'pediatric_gi_bleed', maxAgeYears: 10, label: 'อาเจียนเป็นเลือด / ถ่ายดำ / ถ่ายเป็นเลือดสด ในเด็กอายุ < 10 ปี' },
-  chestpain: { targetCc: 'pediatric_chest_syncope', maxAgeYears: 15, label: 'เจ็บแน่นหน้าอก / ใจสั่น / หมดสติวูบ ในเด็กอายุ < 15 ปี' },
-  palpitation: { targetCc: 'pediatric_chest_syncope', maxAgeYears: 15, label: 'เจ็บแน่นหน้าอก / ใจสั่น / หมดสติวูบ ในเด็กอายุ < 15 ปี' },
-  syncope: { targetCc: 'pediatric_chest_syncope', maxAgeYears: 15, label: 'เจ็บแน่นหน้าอก / ใจสั่น / หมดสติวูบ ในเด็กอายุ < 15 ปี' }
+  chestpain: { targetCc: 'pediatric_chestpain', maxAgeYears: 15, label: 'เจ็บแน่นหน้าอก ในเด็กอายุ < 15 ปี' },
+  palpitation: { targetCc: 'pediatric_palpitation', maxAgeYears: 15, label: 'ใจสั่น ในเด็กอายุ < 15 ปี' },
+  syncope: { targetCc: 'pediatric_syncope', maxAgeYears: 15, label: 'หมดสติวูบ ในเด็กอายุ < 15 ปี' },
+  head_injury: { targetCc: 'pediatric_head_injury', maxAgeYears: 15, label: 'บาดเจ็บศีรษะ ในเด็กอายุ < 15 ปี' }
 };
 
 const PEDIATRIC_TO_ADULT_CC_MAP = {
@@ -940,7 +936,7 @@ const PEDIATRIC_TO_ADULT_CC_MAP = {
   pediatric_seizure: { targetCc: 'seizure', label: 'ชัก / เกร็งกระตุก (ผู้ใหญ่)' },
   pediatric_lethargy: { targetCc: 'weakness', label: 'อ่อนเพลีย / ซึมลง (ผู้ใหญ่)' },
   pediatric_gi_bleed: { targetCc: 'gi_bleed', label: 'อาเจียนเป็นเลือด / ถ่ายดำ / ถ่ายเป็นเลือดสด (ผู้ใหญ่)' },
-  pediatric_chest_syncope: { targetCc: 'chestpain', label: 'เจ็บแน่นหน้าอก (ผู้ใหญ่)' }
+  pediatric_chestpain: { targetCc: 'chestpain', label: 'เจ็บแน่นหน้าอก (ผู้ใหญ่)' }, pediatric_palpitation: { targetCc: 'palpitation', label: 'ใจสั่น (ผู้ใหญ่)' }, pediatric_syncope: { targetCc: 'syncope', label: 'หมดสติ / วูบ / เป็นลม (ผู้ใหญ่)' }, pediatric_head_injury: { targetCc: 'head_injury', label: 'บาดเจ็บศีรษะ (ผู้ใหญ่)' }
 };
 
 function getCcEntry(ccIdOrCode) {
@@ -985,10 +981,10 @@ function resolvePediatricAgeBracket(ccIdOrCode, ageVal, ageUnit = 'years') {
   const ageMonths = convertAgeToMonths(ageVal, ageUnit);
   if (ageMonths === null) return { status: 'missing', ageMonths: null, bracket: null, entry };
   const maxMonths = (entry.maxAgeYears || 15) * 12;
-  if (ageMonths >= maxMonths) return { status: 'over_age', ageMonths, bracket: null, entry };
+  if (ageMonths > maxMonths) return { status: 'over_age', ageMonths, bracket: null, entry };
   const brackets = Array.isArray(entry.ageBrackets) ? entry.ageBrackets : [];
   const matched = brackets.find((b, idx) =>
-    ageMonths >= b.minMonths && (idx === brackets.length - 1 ? ageMonths < b.maxMonths : ageMonths < b.maxMonths)
+    (idx === 0 ? ageMonths >= b.minMonths : ageMonths > b.minMonths) && ageMonths <= b.maxMonths
   ) || brackets[brackets.length - 1] || null;
   return { status: 'valid', ageMonths, bracket: matched, entry };
 }

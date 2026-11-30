@@ -5,71 +5,95 @@
 // =========================================================================
 
 let chestpainPainScoreTouched = false;
+let chestpainCurrentPainScoreTouched = false;
 let chestpainHighRiskForcedOpen = false;
 
-// --- Pain Score Helpers (Global contracts called by core_engine.js) ---
-function clearChestpainPainScore() {
-  chestpainPainScoreTouched = false;
-  const slider = document.getElementById('chestpainPainScore');
+// --- Pain Score & Episode Duration Helpers (Global contracts called by core_engine.js) ---
+function clearCpPainSliderUi(prefix) {
+  const slider = document.getElementById(prefix);
   if (slider) slider.value = 0;
-  const emojiEl = document.getElementById('chestpainPainScoreEmoji');
-  const textEl = document.getElementById('chestpainPainScoreText');
-  const badgeEl = document.getElementById('chestpainPainScoreBadge');
-  const clearBtn = document.getElementById('chestpainPainScoreClearBtn');
+  const emojiEl = document.getElementById(`${prefix}Emoji`);
+  const textEl = document.getElementById(`${prefix}Text`);
+  const badgeEl = document.getElementById(`${prefix}Badge`);
+  const clearBtn = document.getElementById(`${prefix}ClearBtn`);
   if (emojiEl) emojiEl.textContent = '⚪';
   if (textEl) textEl.textContent = 'ยังไม่ได้ระบุ (แตะแถบเพื่อระบุ)';
   if (badgeEl) badgeEl.className = 'inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-300 self-start sm:self-auto transition-all';
   if (clearBtn) clearBtn.classList.add('hidden');
 }
 
-function handleChestpainPainScoreChange(val) {
-  chestpainPainScoreTouched = true;
+function updateCpPainSliderUi(prefix, val) {
   const num = parseInt(val, 10);
-  const emojiEl = document.getElementById('chestpainPainScoreEmoji');
-  const textEl = document.getElementById('chestpainPainScoreText');
-  const badgeEl = document.getElementById('chestpainPainScoreBadge');
-  const clearBtn = document.getElementById('chestpainPainScoreClearBtn');
+  if (isNaN(num)) return;
+  const emojiEl = document.getElementById(`${prefix}Emoji`);
+  const textEl = document.getElementById(`${prefix}Text`);
+  const badgeEl = document.getElementById(`${prefix}Badge`);
+  const clearBtn = document.getElementById(`${prefix}ClearBtn`);
   if (clearBtn) clearBtn.classList.remove('hidden');
   if (!emojiEl || !textEl || !badgeEl) return;
 
-  let emoji = '😐';
-  let label = 'ปวดปานกลาง';
-  let badgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
-
-  if (num === 0) {
-    emoji = '😊';
-    label = 'สบายดี (ไม่ปวดเลย)';
-    badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
-  } else if (num <= 3) {
-    emoji = '🙂';
-    label = 'ปวดเล็กน้อย (ทนได้)';
-    badgeClass = 'bg-lime-100 text-lime-800 border-lime-300';
-  } else if (num <= 6) {
-    emoji = '😐';
-    label = 'ปวดปานกลาง (รบกวนสมาธิ)';
-    badgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
-  } else if (num <= 9) {
-    emoji = '😣';
-    label = 'ปวดมาก (ทนแทบไม่ไหว)';
-    badgeClass = 'bg-rose-100 text-rose-800 border-rose-300';
-  } else {
-    emoji = '😭';
-    label = 'เจ็บปวดรุนแรงที่สุดในชีวิต';
-    badgeClass = 'bg-red-200 text-red-900 border-red-400 animate-pulse';
-  }
+  let emoji = '😐', label = 'ปวดปานกลาง', badgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
+  if (num === 0) { emoji = '😊'; label = 'สบายดี (ไม่ปวดเลย)'; badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300'; }
+  else if (num <= 3) { emoji = '🙂'; label = 'ปวดเล็กน้อย (ทนได้)'; badgeClass = 'bg-lime-100 text-lime-800 border-lime-300'; }
+  else if (num <= 6) { emoji = '😐'; label = 'ปวดปานกลาง (รบกวนสมาธิ)'; badgeClass = 'bg-amber-100 text-amber-800 border-amber-300'; }
+  else if (num <= 9) { emoji = '😣'; label = 'ปวดมาก (ทนแทบไม่ไหว)'; badgeClass = 'bg-rose-100 text-rose-800 border-rose-300'; }
+  else { emoji = '😭'; label = 'เจ็บปวดรุนแรงที่สุดในชีวิต'; badgeClass = 'bg-red-200 text-red-900 border-red-400 animate-pulse'; }
 
   emojiEl.textContent = emoji;
   textEl.textContent = `${num} / 10 (${label})`;
   badgeEl.className = `inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold border transition ${badgeClass}`;
 }
 
+function clearChestpainPainScore() {
+  chestpainPainScoreTouched = false;
+  clearCpPainSliderUi('chestpainPainScore');
+}
+
+function handleChestpainPainScoreChange(val) {
+  chestpainPainScoreTouched = true;
+  updateCpPainSliderUi('chestpainPainScore', val);
+}
+
 function setChestpainPainScore(score) {
   chestpainPainScoreTouched = true;
   const slider = document.getElementById('chestpainPainScore');
   if (slider) {
-    slider.value = score;
+    slider.value = String(score);
     handleChestpainPainScoreChange(score);
   }
+}
+
+function clearChestpainCurrentPainScore() {
+  chestpainCurrentPainScoreTouched = false;
+  clearCpPainSliderUi('chestpainCurrentPainScore');
+}
+
+function handleChestpainCurrentPainScoreChange(val) {
+  chestpainCurrentPainScoreTouched = true;
+  updateCpPainSliderUi('chestpainCurrentPainScore', val);
+}
+
+function setChestpainCurrentPainScore(score) {
+  chestpainCurrentPainScoreTouched = true;
+  const slider = document.getElementById('chestpainCurrentPainScore');
+  if (slider) {
+    slider.value = String(score);
+    handleChestpainCurrentPainScoreChange(score);
+  }
+}
+
+function handleChestpainCurrentPainStatusChange(val) {
+  const show = val === 'improved';
+  toggleCpBranch('chestpain_current_pain_wrap', show);
+  if (!show) clearChestpainCurrentPainScore();
+}
+
+function isChestpainEpisodeOver20m(durKey, legacyBool) {
+  if (['20_to_60m', '1_to_6h', 'gt_6h_continuous'].includes(durKey)) return true;
+  if (['lt_1m', '1_to_5m', '5_to_20m'].includes(durKey)) return false;
+  if (durKey === 'unsure') return null;
+  if (typeof legacyBool === 'boolean') return legacyBool;
+  return null;
 }
 
 // --- Static Dictionaries ---
@@ -107,6 +131,19 @@ const CP_LABELS = {
     pleuritic_sharp: 'เจ็บแปล๊บเวลาหายใจลึก หรือไอ',
     burning_heartburn: 'แสบร้อนกลางอก / เหนือลิ้นปี่',
     aching_tender: 'เจ็บระบม เมื่อขยับตัว / กดโดน'
+  },
+  currentPainStatus: {
+    not_improved: 'ยังไม่ทุเลา',
+    improved: 'ทุเลาลง'
+  },
+  episodeDuration: {
+    lt_1m: 'ไม่กี่วินาที (< 1 นาที)',
+    '1_to_5m': '1 – 5 นาที',
+    '5_to_20m': 'มากกว่า 5 – 20 นาที',
+    '20_to_60m': 'มากกว่า 20 – 60 นาที',
+    '1_to_6h': 'มากกว่า 1 – 6 ชั่วโมง',
+    gt_6h_continuous: 'มากกว่า 6 ชั่วโมง / เจ็บต่อเนื่องตลอด',
+    unsure: 'ไม่แน่ใจ / นับเวลาไม่ได้'
   },
   anginaExertion: {
     on_exertion: 'แน่นมากขึ้นเวลาออกแรง / เดินเร็ว',
@@ -321,7 +358,7 @@ function getChestpainAcsCriteriaCount() {
   const criteria = [
     chars.includes('crushing_heavy'),
     getCpRadioVal('chestpainAnginaExertion') === 'rest',
-    getCpRadioVal('chestpainAnginaOver20m') === 'yes',
+    isChestpainEpisodeOver20m(getCpRadioVal('chestpainEpisodeDuration')) === true,
     rads.includes('left_arm_shoulder'),
     rads.includes('neck_jaw'),
     Boolean(document.getElementById('chestpain_rf_diaphoresis')?.checked),
@@ -408,7 +445,7 @@ function evaluateChestpainRedFlags(patient) {
     });
   }
   if ((chars.includes('crushing_heavy') || chars.includes('tight_dyspneic')) &&
-      (patient.chestpainAnginaOver20m === true || patient.chestpainAnginaExertion === 'rest' || rads.includes('left_arm_shoulder') || rads.includes('neck_jaw') || patient.chestpainNtgCurrent === 'no_relief')) {
+      (isChestpainEpisodeOver20m(patient.chestpainEpisodeDuration, patient.chestpainAnginaOver20m) === true || patient.chestpainAnginaExertion === 'rest' || rads.includes('left_arm_shoulder') || rads.includes('neck_jaw') || patient.chestpainNtgCurrent === 'no_relief')) {
     redFlags.push({
       key: 'acute_coronary_syndrome',
       textTh: 'เจ็บแน่นเหมือนโดนของทับหน้าอก ต่อเนื่องเกิน 20 นาที / เจ็บขณะพัก / ไม่ดีขึ้นหลังอมยา (Suspected ACS)',
@@ -514,16 +551,28 @@ function updateChestPainOutputs(patient) {
   const charsStr = (patient.chestpainChars?.length > 0)
     ? patient.chestpainChars.map(c => CP_LABELS.chars[c] || c).join(', ')
     : 'ไม่ได้ระบุ';
-  const painScoreText = (patient.chestpainPainScore !== undefined && patient.chestpainPainScore !== null)
-    ? `${patient.chestpainPainScore}/10`
+  const peakPart = (patient.chestpainPainScore !== undefined && patient.chestpainPainScore !== null)
+    ? `สูงสุด ${patient.chestpainPainScore}/10`
     : 'ไม่ได้ระบุ';
+  let curPart = '';
+  if (patient.chestpainCurrentPainStatus === 'improved') {
+    const curVal = (patient.chestpainCurrentPainScore !== undefined && patient.chestpainCurrentPainScore !== null)
+      ? `${patient.chestpainCurrentPainScore}/10`
+      : 'ไม่ได้ระบุคะแนน';
+    curPart = ` | ณ ปัจจุบัน: ทุเลาลง (${curVal})`;
+  } else if (patient.chestpainCurrentPainStatus === 'not_improved') {
+    curPart = ' | ณ ปัจจุบัน: ยังไม่ทุเลา';
+  }
+  const painScoreText = peakPart + curPart;
 
   const exertionStr = CP_LABELS.anginaExertion[patient.chestpainAnginaExertion] || 'ไม่ได้ระบุ';
-  const over20mStr = patient.chestpainAnginaOver20m === true
+  const legacyOver20mStr = patient.chestpainAnginaOver20m === true
     ? 'แน่นต่อเนื่องเกิน 20 นาที'
     : (patient.chestpainAnginaOver20m === false
       ? 'แน่นไม่เกิน 20 นาทีแล้วทุเลา'
       : (patient.chestpainAnginaOver20mStatus === 'unsure' ? 'ไม่แน่ใจ' : 'ไม่ได้ระบุ'));
+  const episodeDurStr = CP_LABELS.episodeDuration[patient.chestpainEpisodeDuration] || legacyOver20mStr;
+  const resolvedOver20m = isChestpainEpisodeOver20m(patient.chestpainEpisodeDuration, patient.chestpainAnginaOver20m);
 
   let ntgStr = 'ไม่ได้ระบุ';
   if (patient.chestpainNtgHx === true) {
@@ -538,9 +587,7 @@ function updateChestPainOutputs(patient) {
   const positives = [];
   const negatives = [];
 
-  if (radsArr.includes('none')) negatives.push('ไม่ปวดร้าวไปตำแหน่งอื่น');
-  if (patient.chestpainAnginaOver20m === false) negatives.push('แน่นไม่เกิน 20 นาทีแล้วทุเลา');
-  if (patient.chestpainNtgHx === false) negatives.push('ไม่เคยได้รับยาอมใต้ลิ้น');
+  // Radiation none & Angina/NTG status are displayed on upper HPI bullets ('• ตำแหน่งและอาการร้าว:' / '• ความสัมพันธ์ Angina & ยาอมใต้ลิ้น:')
 
   // Cardiovascular / Circulatory Warning Section (Zero Default Bias)
   const hasDiaph = Boolean(patient.chestpain_rf_diaphoresis);
@@ -698,7 +745,7 @@ function updateChestPainOutputs(patient) {
 • ตำแหน่งและอาการร้าว: ตำแหน่ง [${locsStr}], ร้าวไป [${radsStr}]
 • ลักษณะอาการแน่น/เจ็บ: ${charsStr}
 • ระดับความปวด (Pain Score): ${painScoreText}
-• ความสัมพันธ์ Angina & ยาอมใต้ลิ้น: ออกแรง/พัก [${exertionStr}], ระยะเวลา [${over20mStr}], ยาอมใต้ลิ้น [${ntgStr}]
+• ความสัมพันธ์ Angina & ยาอมใต้ลิ้น: ออกแรง/พัก [${exertionStr}], ระยะเวลาระลอกที่นานที่สุด [${episodeDurStr}], ยาอมใต้ลิ้น [${ntgStr}]
 
 • Pertinent Positives:
 ${patient.pertinentPositives.map(p => `  - ${p}`).join('\n')}
@@ -729,7 +776,7 @@ ${rfs.length > 0
 
   const defaultNarrative =
 `ผู้ป่วย [${patient.name || 'ไม่ระบุชื่อ'}] อายุ ${patient.age || '-'} ปี เพศ ${patient.gender || 'ไม่ระบุ'} มารับการตรวจที่ห้องฉุกเฉิน รพ.ราชบุรี ด้วยอาการเจ็บแน่นหน้าอกมา ${durationText}
-การเริ่มเจ็บ: ${onsetStr}, ตำแหน่ง: ${locsStr}, ลักษณะ: ${charsStr}, ปวดร้าว: ${radsStr}, Pain Score: ${painScoreText}, ความสัมพันธ์การออกแรง: ${exertionStr}, ระยะเวลาต่อครั้ง: ${over20mStr}, ยาอมใต้ลิ้น: ${ntgStr}
+การเริ่มเจ็บ: ${onsetStr}, ตำแหน่ง: ${locsStr}, ลักษณะ: ${charsStr}, ปวดร้าว: ${radsStr}, Pain Score: ${painScoreText}, ความสัมพันธ์การออกแรง: ${exertionStr}, ระยะเวลาระลอกที่นานที่สุด: ${episodeDurStr}, ยาอมใต้ลิ้น: ${ntgStr}
 อาการร่วมที่พบ: ${patient.pertinentPositives.join(', ')}
 อาการสำคัญที่ปฏิเสธ: ${patient.pertinentNegatives.join(', ')}
 ประวัติสุขภาพ: [${hospLabel}], CAD เดิม: ${cadSummary}, โรคประจำตัว: ${udText}, ยาประจำตัว: ${medsText}, แพ้ยา: ${allergyText}
@@ -764,6 +811,9 @@ ${docNotes.additional_hpi ? `• ประวัติเพิ่มเติ�
       "duration_value": patient.durationVal || null,
       "duration_unit": patient.durationVal ? (patient.durationUnit || 'hours') : null,
       "pain_score": (patient.chestpainPainScore !== undefined && patient.chestpainPainScore !== null) ? patient.chestpainPainScore : null,
+      "peak_pain_score": (patient.chestpainPainScore !== undefined && patient.chestpainPainScore !== null) ? patient.chestpainPainScore : null,
+      "current_pain_status": patient.chestpainCurrentPainStatus || null,
+      "current_pain_score": (patient.chestpainCurrentPainScore !== undefined && patient.chestpainCurrentPainScore !== null) ? patient.chestpainCurrentPainScore : null,
       "onset_mode": patient.chestpainOnsetMode || null,
       "intermittent_baseline": patient.chestpainIntermittentBaseline || null,
       "pain_locations": patient.chestpainLocs || [],
@@ -771,7 +821,8 @@ ${docNotes.additional_hpi ? `• ประวัติเพิ่มเติ�
       "pain_characteristics": patient.chestpainChars || [],
       "angina_evaluation": {
         "exertion_relation": patient.chestpainAnginaExertion || null,
-        "duration_over_20_mins": patient.chestpainAnginaOver20m !== undefined ? patient.chestpainAnginaOver20m : null,
+        "longest_episode_duration": patient.chestpainEpisodeDuration || null,
+        "duration_over_20_mins": resolvedOver20m,
         "duration_over_20_mins_status": patient.chestpainAnginaOver20mStatus || null,
         "sublingual_ntg_history": patient.chestpainNtgHx !== undefined ? patient.chestpainNtgHx : null,
         "sublingual_ntg_status": patient.chestpainNtgHxStatus || null,
@@ -894,6 +945,21 @@ function renderCpSysHeader(icon, colorClass, title, noneId, noneHandler, noneTex
   </div>`;
 }
 
+function renderCpPainSlider(prefix, label, onInputFn, setFn, clearFn) {
+  const ticks = [[0, '😊', '0: สบายดี'], [2, '🙂', '1–3: เล็กน้อย'], [5, '😐', '4–6: ปานกลาง'], [8, '😣', '7–9: ปวดมาก'], [10, '😭', '10: ปวดที่สุด']];
+  return `<div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <label class="block text-xs sm:text-sm font-semibold text-slate-800">${label}</label>
+      <div class="flex items-center space-x-2">
+        <span id="${prefix}Badge" class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-300 self-start sm:self-auto transition-all"><span id="${prefix}Emoji" class="text-base">⚪</span><span id="${prefix}Text">ยังไม่ได้ระบุ (แตะแถบเพื่อระบุ)</span></span>
+        <button type="button" id="${prefix}ClearBtn" onclick="${clearFn}()" class="text-xs text-slate-400 hover:text-rose-600 underline hidden transition" title="ล้างค่าเพื่อให้เป็นไม่ได้ระบุ">ล้างค่า</button>
+      </div>
+    </div>
+    <div class="px-1 pt-1"><input type="range" id="${prefix}" min="0" max="10" value="0" step="1" oninput="${onInputFn}(this.value)" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-medical-600 focus:outline-none focus:ring-2 focus:ring-medical-500"></div>
+    <div class="grid grid-cols-5 text-center text-xs pt-1 gap-1 text-slate-500 font-medium">${ticks.map(([s, e, t]) => `<div class="cursor-pointer hover:text-medical-600 transition" onclick="${setFn}(${s})"><span class="text-lg sm:text-xl block">${e}</span><span>${t}</span></div>`).join('')}</div>
+  </div>`;
+}
+
 // --- Patient Form HTML Templates (3 Main Cards + Card 4 Dynamic High-Risk Med Screening) ---
 const CP_CARD1_HTML = `
 <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
@@ -993,26 +1059,17 @@ const CP_CARD1_HTML = `
       </div>
     </div>
 
-    <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <label class="block text-xs font-semibold text-slate-800 uppercase tracking-wider">ระดับความเจ็บปวดในขณะนี้ (Pain Score: 0 – 10)</label>
-        <div class="flex items-center space-x-2">
-          <span id="chestpainPainScoreBadge" class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-300 self-start sm:self-auto transition-all">
-            <span id="chestpainPainScoreEmoji" class="text-base">⚪</span>
-            <span id="chestpainPainScoreText">ยังไม่ได้ระบุ (แตะแถบเพื่อระบุ)</span>
-          </span>
-          <button type="button" id="chestpainPainScoreClearBtn" onclick="clearChestpainPainScore()" class="text-xs text-slate-400 hover:text-rose-600 underline hidden transition" title="ล้างค่าเพื่อให้เป็นไม่ได้ระบุ">ล้างค่า</button>
+    <div class="space-y-4">
+      ${renderCpPainSlider('chestpainPainScore', 'ระดับความเจ็บปวด ในขณะที่รุนแรงที่สุด (Pain Score: 0 – 10)', 'handleChestpainPainScoreChange', 'setChestpainPainScore', 'clearChestpainPainScore')}
+      <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2.5">
+        <label class="block text-xs sm:text-sm font-semibold text-slate-800">อาการเจ็บปวด ณ ปัจจุบัน ทุเลาลงหรือไม่?</label>
+        ${renderCpGrid('grid-cols-1 sm:grid-cols-2', [
+          { kind: 'radio', name: 'chestpainCurrentPainStatus', value: 'not_improved', onchange: "handleChestpainCurrentPainStatusChange('not_improved')", title: cpWrap('ยังไม่ทุเลา') },
+          { kind: 'radio', name: 'chestpainCurrentPainStatus', value: 'improved', onchange: "handleChestpainCurrentPainStatusChange('improved')", title: cpWrap('ทุเลาลงแล้ว', '(ปวดน้อยลง)') }
+        ])}
+        <div id="chestpain_current_pain_wrap" class="hidden pt-2">
+          ${renderCpPainSlider('chestpainCurrentPainScore', 'ระดับความเจ็บปวดในขณะนี้ (Pain Score: 0 – 10)', 'handleChestpainCurrentPainScoreChange', 'setChestpainCurrentPainScore', 'clearChestpainCurrentPainScore')}
         </div>
-      </div>
-      <div class="px-1 pt-1">
-        <input type="range" id="chestpainPainScore" min="0" max="10" value="0" step="1" oninput="handleChestpainPainScoreChange(this.value)" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-medical-600 focus:outline-none focus:ring-2 focus:ring-medical-500">
-      </div>
-      <div class="grid grid-cols-5 text-center text-[10px] sm:text-[11px] pt-1 gap-1 text-slate-500 font-medium">
-        <div class="cursor-pointer hover:text-medical-600 transition" onclick="setChestpainPainScore(0)"><span class="text-lg sm:text-xl block">😊</span><span>0: สบายดี</span></div>
-        <div class="cursor-pointer hover:text-medical-600 transition" onclick="setChestpainPainScore(2)"><span class="text-lg sm:text-xl block">🙂</span><span>1–3: เล็กน้อย</span></div>
-        <div class="cursor-pointer hover:text-medical-600 transition" onclick="setChestpainPainScore(5)"><span class="text-lg sm:text-xl block">😐</span><span>4–6: ปานกลาง</span></div>
-        <div class="cursor-pointer hover:text-medical-600 transition" onclick="setChestpainPainScore(8)"><span class="text-lg sm:text-xl block">😣</span><span>7–9: ปวดมาก</span></div>
-        <div class="cursor-pointer hover:text-medical-600 transition" onclick="setChestpainPainScore(10)"><span class="text-lg sm:text-xl block">😭</span><span>10: ปวดที่สุด</span></div>
       </div>
     </div>
   </div>
@@ -1037,11 +1094,15 @@ const CP_CARD2_HTML = `
         ])}
       </div>
       <div>
-        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">อาการแน่นหน้าอกแต่ละระลอกเป็นนานต่อเนื่องเกิน 20 นาทีหรือไม่?</label>
-        ${renderCpGrid('grid-cols-1 sm:grid-cols-3', [
-          { kind: 'radio', name: 'chestpainAnginaOver20m', value: 'yes', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('เกิน 20 นาที', '(หรือยังเจ็บต่อเนื่อง)') },
-          { kind: 'radio', name: 'chestpainAnginaOver20m', value: 'no', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('ไม่เกิน 20 นาที', 'แล้วทุเลา') },
-          { kind: 'radio', name: 'chestpainAnginaOver20m', value: 'unsure', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('ไม่แน่ใจ /', 'ยังนับเวลาไม่ได้') }
+        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">ระยะเวลาระลอกที่เจ็บปวดนานที่สุด (ในแต่ละครั้งที่เป็น)?</label>
+        ${renderCpGrid('grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', [
+          { kind: 'radio', name: 'chestpainEpisodeDuration', value: 'lt_1m', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('ไม่กี่วินาที /', 'ไม่ถึง 1 นาที') },
+          { kind: 'radio', name: 'chestpainEpisodeDuration', value: '1_to_5m', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('1 – 5 นาที') },
+          { kind: 'radio', name: 'chestpainEpisodeDuration', value: '5_to_20m', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('มากกว่า 5 – 20', 'นาที') },
+          { kind: 'radio', name: 'chestpainEpisodeDuration', value: '20_to_60m', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('มากกว่า 20 – 60', 'นาที') },
+          { kind: 'radio', name: 'chestpainEpisodeDuration', value: '1_to_6h', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('มากกว่า 1 – 6', 'ชั่วโมง') },
+          { kind: 'radio', name: 'chestpainEpisodeDuration', value: 'gt_6h_continuous', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('มากกว่า 6 ชั่วโมง /', 'เจ็บต่อเนื่องตลอด') },
+          { kind: 'radio', name: 'chestpainEpisodeDuration', value: 'unsure', onchange: 'checkChestpainHighRiskMedTrigger()', title: cpWrap('ไม่แน่ใจ /', 'นับเวลาไม่ได้') }
         ])}
       </div>
       <div>
@@ -1288,7 +1349,7 @@ registerCcModule({
   doctorCcBadgeHtml: '<i data-lucide="heart" class="w-3.5 h-3.5 mr-1 text-rose-500"></i> CC: เจ็บแน่นหน้าอก (Chest pain)',
   branchIds: [
     'chestpain_onset_intermittent_branch', 'chestpain_loc_other_wrap', 'chestpain_rad_other_wrap',
-    'chestpain_char_other_wrap', 'chestpain_ntg_current_wrap', 'chestpain_dyspnea_wrap',
+    'chestpain_char_other_wrap', 'chestpain_current_pain_wrap', 'chestpain_ntg_current_wrap', 'chestpain_dyspnea_wrap',
     'chestpain_abdpain_wrap', 'chestpain_branch_pulm', 'chestpain_branch_gi',
     'chestpain_branch_msk', 'chestpain_trauma_detail_wrap', 'chestpain_high_risk_med_section',
     'chestpain_ci_none_wrap', 'chestpain_high_risk_collapse_btn', 'chestpain_ci_preg_wrap',
@@ -1328,12 +1389,13 @@ registerCcModule({
       durationVal: 1,
       durationUnit: 'hours',
       chestpainPainScore: 10,
+      chestpainCurrentPainStatus: 'not_improved', chestpainCurrentPainScore: null,
       chestpainOnsetMode: 'sudden_peak',
       chestpainLocs: ['substernal'],
       chestpainRads: ['left_arm_shoulder', 'neck_jaw'],
       chestpainChars: ['crushing_heavy', 'tight_dyspneic'],
       chestpainAnginaExertion: 'rest',
-      chestpainAnginaOver20m: true,
+      chestpainEpisodeDuration: '20_to_60m', chestpainAnginaOver20m: true,
       chestpainNtgHx: true,
       chestpainNtgCurrent: 'no_relief',
       chestpain_rf_diaphoresis: true,
@@ -1388,11 +1450,12 @@ registerCcModule({
       durationVal: 2,
       durationUnit: 'hours',
       chestpainPainScore: 9,
+      chestpainCurrentPainStatus: 'not_improved', chestpainCurrentPainScore: null,
       chestpainOnsetMode: 'sudden_peak',
       chestpainLocs: ['substernal'],
       chestpainRads: ['scapula', 'abdomen'],
       chestpainChars: ['tearing_sharp'],
-      chestpainAnginaOver20m: true,
+      chestpainEpisodeDuration: '1_to_6h', chestpainAnginaOver20m: true,
       chestpainNtgHx: false,
       chestpain_rf_diaphoresis: true,
       chestpain_rf_syncope: true,
@@ -1444,11 +1507,12 @@ registerCcModule({
       durationVal: 3,
       durationUnit: 'days',
       chestpainPainScore: 4,
+      chestpainCurrentPainStatus: 'improved', chestpainCurrentPainScore: 2,
       chestpainOnsetMode: 'gradual',
       chestpainLocs: ['epigastrium', 'substernal'],
       chestpainRads: ['none'],
       chestpainChars: ['burning_heartburn', 'aching_tender'],
-      chestpainAnginaOver20m: false,
+      chestpainEpisodeDuration: '5_to_20m', chestpainAnginaOver20m: false,
       chestpainNtgHx: false,
       chestpain_cardio_none: true,
       chestpain_abdpain: true,
@@ -1490,11 +1554,12 @@ registerCcModule({
       durationVal: 5,
       durationUnit: 'hours',
       chestpainPainScore: 7,
+      chestpainCurrentPainStatus: 'not_improved', chestpainCurrentPainScore: null,
       chestpainOnsetMode: 'sudden_peak',
       chestpainLocs: ['right_chest'],
       chestpainRads: ['none'],
       chestpainChars: ['pleuritic_sharp', 'tight_dyspneic'],
-      chestpainAnginaOver20m: true,
+      chestpainEpisodeDuration: '1_to_6h', chestpainAnginaOver20m: true,
       chestpainNtgHx: false,
       chestpain_cardio_none: true,
       chestpain_rf_dyspnea: true,
@@ -1527,8 +1592,8 @@ registerCcModule({
   resetForm() {
     chestpainHighRiskForcedOpen = false;
     [
-      'chestpainOnsetMode', 'chestpainIntermittentBaseline', 'chestpainAnginaExertion',
-      'chestpainAnginaOver20m', 'chestpainNtgHx', 'chestpainNtgCurrent',
+      'chestpainOnsetMode', 'chestpainIntermittentBaseline', 'chestpainCurrentPainStatus', 'chestpainAnginaExertion',
+      'chestpainEpisodeDuration', 'chestpainNtgHx', 'chestpainNtgCurrent',
       'ci_ischemic_stroke', 'ci_internal_bleeding'
     ].forEach(n => setCpRadioVal(n, ''));
     [
@@ -1558,6 +1623,7 @@ registerCcModule({
     const durUnit = document.getElementById('chestpainDurationUnit');
     if (durUnit) durUnit.value = 'hours';
     clearChestpainPainScore();
+    clearChestpainCurrentPainScore();
     checkChestpainHighRiskMedTrigger();
   },
 
@@ -1575,47 +1641,35 @@ registerCcModule({
       setCpRadioVal('chestpainIntermittentBaseline', patient.chestpainIntermittentBaseline || '');
     }
 
-    const locs = Array.isArray(patient.chestpainLocs) ? patient.chestpainLocs : [];
-    const otherLoc = locs.find(l => String(l).startsWith('อื่นๆ: '));
-    setCpCheckboxGroup('chestpain_loc', locs.filter(l => !String(l).startsWith('อื่นๆ: ')));
-    if (otherLoc) {
-      setElChk('chestpain_loc_other_chk', true);
-      toggleCpBranch('chestpain_loc_other_wrap', true);
-      setElVal('chestpain_loc_other_text', String(otherLoc).replace(/^อื่นๆ:\s*/, ''));
-    }
-
-    const rads = Array.isArray(patient.chestpainRads) ? patient.chestpainRads : [];
-    if (rads.includes('none')) {
-      setElChk('chestpain_rad_none', true);
-    } else {
-      const otherRad = rads.find(r => String(r).startsWith('อื่นๆ: '));
-      setCpCheckboxGroup('chestpain_rad', rads.filter(r => !String(r).startsWith('อื่นๆ: ')));
-      if (otherRad) {
-        setElChk('chestpain_rad_other_chk', true);
-        toggleCpBranch('chestpain_rad_other_wrap', true);
-        setElVal('chestpain_rad_other_text', String(otherRad).replace(/^อื่นๆ:\s*/, ''));
-      }
-    }
-
-    const chars = Array.isArray(patient.chestpainChars) ? patient.chestpainChars : [];
-    const otherChar = chars.find(c => String(c).startsWith('อื่นๆ: '));
-    setCpCheckboxGroup('chestpain_char', chars.filter(c => !String(c).startsWith('อื่นๆ: ')));
-    if (otherChar) {
-      setElChk('chestpain_char_other_chk', true);
-      toggleCpBranch('chestpain_char_other_wrap', true);
-      setElVal('chestpain_char_other_text', String(otherChar).replace(/^อื่นๆ:\s*/, ''));
-    }
+    const hydrateOtherArr = (vals, chkName, otherChkId, wrapId, txtId, skipNone = false) => {
+      const arr = Array.isArray(vals) ? vals : [];
+      if (skipNone && arr.includes('none')) { setElChk('chestpain_rad_none', true); return; }
+      const other = arr.find(v => String(v).startsWith('อื่นๆ: '));
+      setCpCheckboxGroup(chkName, arr.filter(v => !String(v).startsWith('อื่นๆ: ')));
+      if (other) { setElChk(otherChkId, true); toggleCpBranch(wrapId, true); setElVal(txtId, String(other).replace(/^อื่นๆ:\s*/, '')); }
+    };
+    hydrateOtherArr(patient.chestpainLocs, 'chestpain_loc', 'chestpain_loc_other_chk', 'chestpain_loc_other_wrap', 'chestpain_loc_other_text');
+    hydrateOtherArr(patient.chestpainRads, 'chestpain_rad', 'chestpain_rad_other_chk', 'chestpain_rad_other_wrap', 'chestpain_rad_other_text', true);
+    hydrateOtherArr(patient.chestpainChars, 'chestpain_char', 'chestpain_char_other_chk', 'chestpain_char_other_wrap', 'chestpain_char_other_text');
 
     if (patient.chestpainPainScore !== null && patient.chestpainPainScore !== undefined) {
       setChestpainPainScore(patient.chestpainPainScore);
+    }
+    if (patient.chestpainCurrentPainStatus) {
+      setCpRadioVal('chestpainCurrentPainStatus', patient.chestpainCurrentPainStatus);
+      handleChestpainCurrentPainStatusChange(patient.chestpainCurrentPainStatus);
+      if (patient.chestpainCurrentPainStatus === 'improved' && patient.chestpainCurrentPainScore !== null && patient.chestpainCurrentPainScore !== undefined) {
+        setChestpainCurrentPainScore(patient.chestpainCurrentPainScore);
+      }
     }
 
     if (patient.chestpainAnginaExertion && patient.chestpainAnginaExertion !== 'unrelated' && patient.chestpainAnginaExertion !== 'unspecified') {
       setCpRadioVal('chestpainAnginaExertion', patient.chestpainAnginaExertion);
     }
-    if (patient.chestpainAnginaOver20m === true) setCpRadioVal('chestpainAnginaOver20m', 'yes');
-    else if (patient.chestpainAnginaOver20m === false) setCpRadioVal('chestpainAnginaOver20m', 'no');
-    else if (patient.chestpainAnginaOver20mStatus === 'unsure') setCpRadioVal('chestpainAnginaOver20m', 'unsure');
+    const epDur = (patient.chestpainEpisodeDuration && patient.chestpainEpisodeDuration !== 'unspecified')
+      ? patient.chestpainEpisodeDuration
+      : (patient.chestpainAnginaOver20m === true ? '20_to_60m' : (patient.chestpainAnginaOver20m === false ? '5_to_20m' : (patient.chestpainAnginaOver20mStatus === 'unsure' ? 'unsure' : '')));
+    if (epDur) setCpRadioVal('chestpainEpisodeDuration', epDur);
 
     if (patient.chestpainNtgHx === true) setCpRadioVal('chestpainNtgHx', 'yes');
     else if (patient.chestpainNtgHx === false) setCpRadioVal('chestpainNtgHx', 'no');
@@ -1626,18 +1680,17 @@ registerCcModule({
     }
 
     // Cardio & Associated symptoms
-    setElChk('chestpain_rf_diaphoresis', patient.chestpain_rf_diaphoresis);
-    setElChk('chestpain_rf_syncope', patient.chestpain_rf_syncope);
-    setElChk('chestpain_rf_palpitation', patient.chestpain_rf_palpitation);
-    setElChk('chestpain_rf_orthopnea', patient.chestpain_rf_orthopnea);
-    setElChk('chestpain_cardio_none', patient.chestpain_cardio_none);
+    [
+      'chestpain_rf_diaphoresis', 'chestpain_rf_syncope', 'chestpain_rf_palpitation', 'chestpain_rf_orthopnea', 'chestpain_cardio_none',
+      'chestpain_rf_hemoptysis', 'chestpain_rf_calf_swelling', 'chestpain_bilateral_leg_edema', 'chestpain_assoc_none',
+      'chestpain_pulm_travel', 'chestpain_pulm_bedridden', 'chestpain_pulm_cancer_ocp', 'chestpain_pulm_none',
+      'chestpain_gi_heartburn_up', 'chestpain_gi_regurgitation', 'chestpain_gi_post_meal', 'chestpain_gi_dysphagia', 'chestpain_gi_severe_emesis', 'chestpain_gi_none',
+      'chestpain_msk_tender', 'chestpain_msk_movement', 'chestpain_msk_heavy_lifting', 'chestpain_msk_none'
+    ].forEach(id => setElChk(id, patient[id]));
 
     setElChk('chestpain_rf_dyspnea', patient.chestpain_rf_dyspnea);
     toggleCpBranch('chestpain_dyspnea_wrap', Boolean(patient.chestpain_rf_dyspnea));
     if (patient.chestpain_rf_dyspnea) setCpCheckboxGroup('chestpain_dyspnea_pattern', patient.chestpainDyspneaPatterns);
-    setElChk('chestpain_rf_hemoptysis', patient.chestpain_rf_hemoptysis);
-    setElChk('chestpain_rf_calf_swelling', patient.chestpain_rf_calf_swelling);
-    setElChk('chestpain_bilateral_leg_edema', patient.chestpain_bilateral_leg_edema);
     setElChk('chestpain_abdpain', patient.chestpain_abdpain);
     toggleCpBranch('chestpain_abdpain_wrap', Boolean(patient.chestpain_abdpain));
     if (patient.chestpain_abdpain) {
@@ -1645,28 +1698,10 @@ registerCcModule({
       setCpCheckboxGroup('chestpain_abdpain_char', patient.chestpainAbdpainChars);
       setCpCheckboxGroup('chestpain_abdpain_rad', patient.chestpainAbdpainRads);
     }
-    setElChk('chestpain_assoc_none', patient.chestpain_assoc_none);
-
     handleChestpainCharChange();
-    setElChk('chestpain_pulm_travel', patient.chestpain_pulm_travel);
-    setElChk('chestpain_pulm_bedridden', patient.chestpain_pulm_bedridden);
-    setElChk('chestpain_pulm_cancer_ocp', patient.chestpain_pulm_cancer_ocp);
-    setElChk('chestpain_pulm_none', patient.chestpain_pulm_none);
-
-    setElChk('chestpain_gi_heartburn_up', patient.chestpain_gi_heartburn_up);
-    setElChk('chestpain_gi_regurgitation', patient.chestpain_gi_regurgitation);
-    setElChk('chestpain_gi_post_meal', patient.chestpain_gi_post_meal);
-    setElChk('chestpain_gi_dysphagia', patient.chestpain_gi_dysphagia);
-    setElChk('chestpain_gi_severe_emesis', patient.chestpain_gi_severe_emesis);
-    setElChk('chestpain_gi_none', patient.chestpain_gi_none);
-
-    setElChk('chestpain_msk_tender', patient.chestpain_msk_tender);
-    setElChk('chestpain_msk_movement', patient.chestpain_msk_movement);
-    setElChk('chestpain_msk_heavy_lifting', patient.chestpain_msk_heavy_lifting);
     setElChk('chestpain_msk_trauma', patient.chestpain_msk_trauma);
     toggleCpBranch('chestpain_trauma_detail_wrap', Boolean(patient.chestpain_msk_trauma));
     if (patient.chestpain_msk_trauma) setElVal('chestpainTraumaDetail', patient.chestpainTraumaDetail || '');
-    setElChk('chestpain_msk_none', patient.chestpain_msk_none);
 
     // Contraindications + Female guard + Forced open preservation
     updateChestpainFemaleCiVisibility(patient.gender === 'หญิง' || isCpFemaleTitle());
@@ -1752,10 +1787,14 @@ registerCcModule({
     }
 
     const chestpainPainScore = chestpainPainScoreTouched ? parseInt(document.getElementById('chestpainPainScore')?.value, 10) : null;
+    const chestpainCurrentPainStatus = getCpRadioVal('chestpainCurrentPainStatus') || '';
+    const chestpainCurrentPainScore = (chestpainCurrentPainStatus === 'improved' && chestpainCurrentPainScoreTouched)
+      ? parseInt(document.getElementById('chestpainCurrentPainScore')?.value, 10) : null;
     const chestpainAnginaExertion = getCpRadioVal('chestpainAnginaExertion') || 'unspecified';
-    const _ov20 = getCpRadioVal('chestpainAnginaOver20m');
-    const chestpainAnginaOver20m = _ov20 === 'yes' ? true : (_ov20 === 'no' ? false : null);
-    const chestpainAnginaOver20mStatus = _ov20 || 'unspecified';
+    const chestpainEpisodeDuration = getCpRadioVal('chestpainEpisodeDuration') || 'unspecified';
+    const chestpainAnginaOver20m = isChestpainEpisodeOver20m(chestpainEpisodeDuration);
+    const chestpainAnginaOver20mStatus = chestpainEpisodeDuration === 'unsure'
+      ? 'unsure' : (chestpainAnginaOver20m === true ? 'yes' : (chestpainAnginaOver20m === false ? 'no' : 'unspecified'));
 
     const _ntgRaw = getCpRadioVal('chestpainNtgHx');
     const chestpainNtgHx = _ntgRaw === 'yes' ? true : (_ntgRaw === 'no' ? false : null);
@@ -1852,12 +1891,15 @@ registerCcModule({
       durationVal,
       durationUnit,
       chestpainPainScore,
+      chestpainCurrentPainStatus,
+      chestpainCurrentPainScore,
       chestpainOnsetMode,
       chestpainIntermittentBaseline,
       chestpainLocs,
       chestpainRads,
       chestpainChars,
       chestpainAnginaExertion,
+      chestpainEpisodeDuration,
       chestpainAnginaOver20m,
       chestpainAnginaOver20mStatus,
       chestpainNtgHx,
