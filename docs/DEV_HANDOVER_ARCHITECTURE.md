@@ -20,17 +20,19 @@
          v
 +-------------------------------------------------------------------------------+
 |  2. clinical_knowledge_core.js (Clinical Registry & Knowledge Authority)      |
-|     - window.CC_REGISTRY, window.CHIEF_COMPLAINTS                             |
-|     - ESI Triage Algorithm, Red Flag Definitions, Seed Database (73 เคส)       |
+|     - window.CC_REGISTRY, window.CHIEF_COMPLAINTS (50 entries: 45 Active)    |
+|     - Pediatric Brackets & 12 Adult↔Pediatric Bidirectional Redirect Maps      |
+|     - ESI Triage Algorithm, Red Flag Definitions, Seed Database (180 เคส)      |
 |     - Dextor HIS Intermediate Payload Builders, Universal Date/Time Interceptor |
 +-------------------------------------------------------------------------------+
-         | โหลดเรียง CC Modules: cc_modules/01_*.js -> cc_modules/20_*.js
+         | โหลดเรียง CC Modules: cc_modules/01_abdpain.js -> cc_modules/45_pediatric_head_injury.js
          v
 +-------------------------------------------------------------------------------+
-|  3. ai_consultant_core.js + core_engine.js (State Machine & AI Gateway)      |
-|     - Immutable State Management: patientDatabase, activePatientId             |
+|  3. ai_consultant_core.js + core_engine.js + Adapters (State & AI Gateway)   |
+|     - Core System Freeze (core_engine.js & ai_consultant_core.js ห้ามแก้ไข)   |
 |     - URL Routing / QR Parameter Hydration, Role-Based Access Control         |
-|     - 1-Click AI Consultant (Doctor Direct API vs Admin 3-Zone Workbench)     |
+|     - 1-Click AI Consultant (Centralized /api/ai/consult Proxy & Direct API) |
+|     - Dual-Mode Storage Adapter, Feedback Module & PMH Controls               |
 +-------------------------------------------------------------------------------+
 ```
 
@@ -38,10 +40,10 @@
 * **The Why:** มาตรฐานความปลอดภัยของเว็บเบราว์เซอร์สมัยใหม่ (Chromium, WebKit, Gecko) จะบล็อกการยิงคำขอ `fetch` หรือโหลด ES Modules (`<script type="module">`) ภายใต้โพรโทคอล `file:///` ทันทีด้วยข้อผิดพลาด CORS:
   `Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at file:///...`
 * **Hospital Hard Reality:** เครื่องคอมพิวเตอร์ในห้องฉุกเฉินหลายจุดเป็น Intranet ปิด ห้ามติดตั้ง Node.js ห้ามรัน local web server และต้องเปิดไฟล์เว็บแอปผ่านการดับเบิลคลิก `index.html` บน Desktop หรือเปิดจาก Thumb Drive ได้ทันที
-* **Script Loading Order ใน `index.html` (บรรทัด ~1965–1988):**
-  1. โหลด `clinical_knowledge_core.js` ก่อนเพื่อน เพื่อสร้าง `window.CC_REGISTRY = {}` และประกาศฟังก์ชัน `registerCcModule()`
-  2. โหลด `cc_modules/01_abdpain.js` จนถึง `20_back_pain.js` ต่อเนื่องกัน โดยแต่ละโมดูลจะเรียก `registerCcModule({...})` เอา HTML และ Lifecycle Hooks มาลงทะเบียนไว้ในหน่วยความจำ
-  3. โหลด `core_engine.js` เป็นลำดับสุดท้าย เพื่อให้อนุมานได้ 100% ว่าทุกโมดูลอาการถูกลงทะเบียนครบถ้วนแล้ว จึงเริ่มบูตสแตรปแอป (`DOMContentLoaded` / `initApp()`)
+* **Script Loading Order ใน `index.html` (~บรรทัด 1955–1992):**
+  1. โหลด `clinical_knowledge_core.js` และ `ai_consultant_core.js` ก่อน เพื่อสร้าง `window.CC_REGISTRY = {}`, `CHIEF_COMPLAINTS`, และ `registerCcModule()`
+  2. โหลด `cc_modules/01_abdpain.js` จนถึง `45_pediatric_head_injury.js` ต่อเนื่องกัน โดยแต่ละโมดูลจะเรียก `registerCcModule({...})` เอา HTML และ Lifecycle Hooks มาลงทะเบียนไว้ในหน่วยความจำ (Lazy Mount เข้า DOM เฉพาะตอนเปิดใช้จริง)
+  3. โหลด `core_engine.js` ตามด้วย `pmh_controls.js`, `storage_adapter.js`, `feedback_module.js` (และ `sync_manager.js` บนกิ่ง `pilot-vps`) เป็นลำดับสุดท้าย
 
 ---
 
@@ -226,6 +228,11 @@ interface DextorIntermediatePayload {
   }
   ```
 
+### 2.7 Pediatric Core Infrastructure, Dual-Mode Storage & Centralized AI Proxy
+* **Pediatric Core & 12 Adult↔Pediatric Bidirectional Redirects:** `clinical_knowledge_core.js` กำหนด `isPediatric`, `maxAgeYears`, `ageBrackets` แบบช่วงปิดบน `(min, max]` (เช่น `≤ 2 ปี` vs `> 2 – 15 ปี`), `ADULT_TO_PEDIATRIC_CC_MAP` (12 คู่รวมถึง `head_injury ↔ pediatric_head_injury`) และ `PEDIATRIC_TO_ADULT_CC_MAP` เพื่อให้ `#adultToPediatricRedirectBanner` และ `#pediatricAgeGateBanner` ทำงานอัตโนมัติใน `core_engine.js` โดยไม่ต้องแก้ไข Core Engine
+* **Dual-Mode Storage Adapter (`storage_adapter.js`) & Backend API:** เมื่อเปิดแบบ `file:///` จะใช้ `localStorage`; เมื่อรันผ่าน HTTP Server (`server/api_server.js` บน `main` หรือ `server.js` + `sync_manager.js` บน `pilot-vps`) จะซิงค์เข้า **SQLite (`node:sqlite`)** หรือ **PostgreSQL (`pg`)** พร้อม **Admin-Only Feedback Table** (`/api/feedback`) และ **Zero-Disruption Auto-TTL** จัดการเฉพาะเคส `completed` เกิน 12 ชม.
+* **Centralized AI Proxy (`server/ai_proxy.js`):** เข้ารหัส Gemini/OpenAI API Key ด้วย **AES-256-GCM** ในตาราง `app_settings` เมื่อ Admin บันทึกค่าครั้งเดียว แพทย์จากทุกอุปกรณ์สามารถกด `1-Click AI Consultant` ผ่าน `/api/ai/consult` ได้ทันทีโดยไม่มี Key รั่วไหลไปยังฝั่งเบราว์เซอร์
+
 ---
 
 ## 4. Quality Gates & Line Quotas
@@ -236,35 +243,42 @@ interface DextorIntermediatePayload {
 | ไฟล์ / ไดเรกทอรี | เพดานบรรทัดสูงสุด (Max Limit) | หน้าที่และความรับผิดชอบ |
 | :--- | :---: | :--- |
 | `index.html` | **<= 2,000 บรรทัด** | UI Shell, Modals, Script Tag List (ห้ามเขียนฟังก์ชัน Logic ในนี้) |
-| `core_engine.js` | **<= 3,200 บรรทัด** | State, Routing, RBAC, Dashboard Rendering |
-| `ai_consultant_core.js` | **<= 1,000 บรรทัด** | 1-Click AI Consultant, Admin 3-Zone Workbench, PDPA Shield & Gemini Gateway |
+| `core_engine.js` | **<= 3,200 บรรทัด** | State, Routing, RBAC, Dashboard Rendering (**Core Freeze**) |
+| `ai_consultant_core.js` | **<= 1,000 บรรทัด** | 1-Click AI Consultant, Admin 3-Zone Workbench, PDPA Shield (**Core Freeze**) |
 | `clinical_knowledge_core.js` | **<= 1,000 บรรทัด** | Registry, Algorithms, Payloads, Constants |
-| แต่ละไฟล์ใน `cc_modules/*.js` | **<= 2,000 บรรทัด** | แบบฟอร์มและอัลกอริทึมของอาการนั้นๆ จบในตัว |
+| แต่ละไฟล์ใน `cc_modules/*.js` | **<= 2,000 บรรทัด** | แบบฟอร์มและอัลกอริทึมของอาการนั้นๆ จบในตัว (ปัจจุบัน 45 ไฟล์: `01`–`45`) |
 
 * **Refactoring Strategy เมื่อโค้ดใกล้ชนเพดาน:**
-  1. หาก `core_engine.js` ใกล้ 3,200 บรรทัด ให้แยก Utility ฟังก์ชันที่เป็น Pure Helper (เช่น ฟังก์ชันจัดรูปแบบข้อความ หรือฟังก์ชันคำนวณคะแนน) ย้ายไปไว้ใน `clinical_knowledge_core.js` หรือสร้างไฟล์ helper ย่อย
-  2. หาก `index.html` ใกล้ 2,000 บรรทัด ให้ย้าย SVG Icons ที่ฝังแบบ Inline ไปใช้สัญลักษณ์ `data-lucide` แทน
+  1. หาก `core_engine.js` ใกล้ 3,200 บรรทัด ให้แยก Utility ฟังก์ชันที่เป็น Pure Helper ย้ายไปไว้ในโมดูลภายนอกที่เหมาะสม (ห้ามแก้ `core_engine.js` โดยไม่ได้รับอนุมัติ)
+  2. หาก `index.html` ใกล้ 2,000 บรรทัด ให้ย้าย SVG Icons ที่ฝังแบบ Inline ไปใช้สัญลักษณ์ `data-lucide` แทน และรวมแท็ก `<script src="cc_modules/...">` ที่เรียงต่อกัน
   3. ห้ามยุบบรรทัดด้วยการเขียนโค้ดติดกันเป็นก้อน (Minification) เพื่อหลบโควตา เพราะจะทำลาย Readability
 
 ---
 
 ### 4.2 การรันชุดทดสอบความปลอดภัย (Quality Gates Execution)
 
-ก่อน Deploy หรือ Commit งานทุกครั้ง **ต้องรัน 2 คำสั่งนี้ใน PowerShell/Terminal และต้องได้ PASS 100%**:
+ก่อน Deploy หรือ Commit งานทุกครั้ง **ต้องรันชุดคำสั่งทดสอบเหล่านี้ใน PowerShell/Terminal และต้องได้ PASS 100%**:
 
 ```powershell
-# 1. รันชุดทดสอบ Mandatory 4-Dimension Core Guard TDD Suite
+# 1. ตรวจโมดูลรายตัว 27 จุด (เมื่อสร้าง/แก้ cc_modules/*.js)
+node scripts/verify_cc.js --cc <cc_id>
+
+# 2. รันชุดทดสอบ Mandatory 4-Dimension Core Guard TDD Suite (ครบทั้ง 45 โมดูล & 180 เคส)
 node tests/core_guard_test.js
 
-# 2. รันชุดตรวจสอบความสมบูรณ์เชิงสถาปัตยกรรมและการตรวจจับช่องโหว่
+# 3. รันชุดตรวจสอบความสมบูรณ์เชิงสถาปัตยกรรม + Core Freeze SHA-256 + สร้าง AUDIT_REPORT.md
 node scripts/audit.js
+
+# 4. รันชุดตรวจสอบ Responsive UI & Mobile Safe Area (23 checks) & Backend/Feedback/AI Proxy
+node tests/responsive_guard_test.js
+node tests/feedback_and_backend_test.js
 ```
 
 #### สิ่งที่ `tests/core_guard_test.js` ตรวจสอบ (4 มิติ):
-- **มิติ (ก) DOM Integrity & Universal Date/Time:** ตรวจการโหลดสคริปต์, ปลอด 🚩 บนจอคนไข้, Zero Default Bias, และ Universal Date/Time
-- **มิติ (ข) Save Persistence:** ตรวจการบันทึกข้อมูลของทุก 20 อาการสำคัญลง State และ localStorage
+- **มิติ (ก) DOM Integrity & Universal Date/Time:** ตรวจการโหลดสคริปต์ครบ 45 โมดูล, ปลอด 🚩 บนจอคนไข้, Zero Default Bias, และ Universal Date/Time
+- **มิติ (ข) Save Persistence & Pediatric Boundary Gates:** ตรวจการบันทึกข้อมูลของทุก 45 อาการสำคัญลง State/localStorage และตรวจ 12 คู่ Adult↔Pediatric Redirect + Cutoff `(min, max]`
 - **มิติ (ค) Patient Isolation & Context Switching:** ตรวจความปลอดภัยเมื่อเปลี่ยนคนไข้, การแก้ไข Guided Edit, และการไม่เขียนทับบันทึกแพทย์
-- **มิติ (ง) Doctor Render & Seed Cases:** ตรวจการเรนเดอร์ Rapid Note, Narrative Note, JSON Schema และ Built-in CDS ครบทั้ง 73 เคสจำลอง
+- **มิติ (ง) Doctor Render & Seed Cases:** ตรวจการเรนเดอร์ Rapid Note, Narrative Note และ Dextor JSON Schema ครบทั้ง 180 เคสจำลอง
 
 #### เครื่องมือช่วย Snapshot ระบบ:
 ```powershell
@@ -274,4 +288,4 @@ node scripts/checkpoint.js save "vX.XX-description" "เหตุผลในก
 
 ---
 **เอกสารนี้เป็นกรรมสิทธิ์ทางวิศวกรรมของระบบคัดกรองห้องฉุกเฉิน โรงพยาบาลราชบุรี**  
-*อัปเดตล่าสุด: พฤศจิกายน 2026*
+*อัปเดตล่าสุด: 30 พฤศจิกายน 2026*

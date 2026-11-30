@@ -438,11 +438,7 @@ function renderLacerationRapidHpi(patient) {
   const posList = [];
   const negList = [];
 
-  // Positives Evaluation
-  if (patient.lacBleedingStatus === 'active_spurting') posList.push('เลือดยังไหลพุ่งเป็นจังหวะตามชีพจร หรือไหลทะลักมากผิดปกติ');
-  else if (patient.lacBleedingStatus === 'active_oozing') posList.push('เลือดยังไหลซึมต่อเนื่อง');
-  if (contaminants.includes('foreign_body_retained')) posList.push('มีวัตถุหักคา หรือปักคาอยู่ในบาดแผล (เช่น เศษแก้ว, เสี้ยนไม้, โลหะ)');
-  if (contaminants.includes('dirty_contaminated')) posList.push('บาดแผลปนเปื้อนดินโคลน สนิม น้ำสกปรก หรือเศษอาหาร/มูลสัตว์');
+  // Positives Evaluation (bleeding status & contaminants are shown in top HPI bullets)
 
   // Head/Face Positives
   if (headSigns.includes('loss_of_consciousness')) posList.push('มีอาการสลบ หมดสติไปชั่วขณะ หรือจำเหตุการณ์ไม่ได้');

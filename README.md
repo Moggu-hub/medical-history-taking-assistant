@@ -1,65 +1,91 @@
-# 🏥 ระบบผู้ช่วยซักประวัติอัจฉริยะสำหรับห้องฉุกเฉิน (Smart Triage & Clinical Intake Web Assistant)
+# 🏥 ระบบผู้ช่วยซักประวัติอัจฉริยะสำหรับห้องฉุกเฉิน (Smart Triage & Clinical Intake Assistant)
 
 **หน่วยงานเป้าหมาย:** ห้องฉุกเฉิน โรงพยาบาลราชบุรี (Ratchaburi Hospital Emergency Room) และโรงพยาบาลศูนย์/โรงพยาบาลทั่วไปในประเทศไทย  
-**เวอร์ชันปัจจุบัน:** `v2.0 (Modular Architecture + 4 Active Chief Complaints + RBAC + 1-Click AI Consultant)`
+**เวอร์ชันปัจจุบัน:** `v2.82+` (**45 Active Chief Complaints:** ผู้ใหญ่ 34 + เด็ก 11 | **180 Seed Cases** | **RBAC** | **1-Click Centralized AI Consultant** | **Dual-Mode SQLite/PostgreSQL Backend**)
 
 ---
 
 ## 📌 ภาพรวมของระบบ (System Overview)
 
-ระบบนี้ทำงานคู่ขนาน **2 ฝั่ง (Dual-Interface System)** ภายใต้ระบบจำกัดสิทธิ์ตามบทบาทผู้ใช้งาน (**Role-Based Access Control: Patient / Doctor / Admin**):
+ระบบทำงานคู่ขนาน **2 ฝั่ง (Dual-Interface System)** ภายใต้ระบบจำกัดสิทธิ์ตามบทบาทผู้ใช้งาน (**Role-Based Access Control: Patient / Doctor / Admin**):
 
-1. **📱 ฝั่งคนไข้ (Patient Mobile Intake via Triage QR Code):**
-   - ผู้ป่วยหรือญาติที่ได้รับบัตรคิวจากจุดคัดกรองผู้ป่วย (Triage) สแกน QR Code (รองรับ URL Parameters เช่น `?role=patient&queue=A-054&hn=6788412`) เพื่อกรอกประวัติอาการด้วยตนเองขณะรอตรวจ
-   - ใช้ภาษาไทยระดับชาวบ้านที่เข้าใจง่าย ไม่ใช้ศัพท์แพทย์เชิงลึก ไม่มีการตั้งค่าเริ่มต้นชี้นำคำตอบ (Zero Default Bias) และไม่แสดงป้ายคำว่า Red Flag ข่มขู่ผู้ป่วย
-   - เมื่อกดส่งข้อมูล ผู้ป่วยจะเข้าสู่ **หน้าสถานะคิวและยืนยันการส่งข้อมูล (`#patientStatusView`)** (ไม่สามารถเข้าดูหน้าจอแพทย์หรือข้อมูลผู้ป่วยรายอื่นได้) และสามารถกดปุ่ม **"✏️ แก้ไขข้อมูลประวัติที่ได้แจ้งไว้"** เพื่อแก้ไขหรือเพิ่มเติมอาการของตนเองได้ตลอดเวลาระหว่างรอตรวจ
-2. **👨‍⚕️ ฝั่งแพทย์และพยาบาลห้องฉุกเฉิน (Doctor Clinical Dashboard & Guided Intake):**
-   - เข้าใช้งานผ่านระบบ **Staff Login (`#staffLoginModal`)** พร้อมปุ่ม **1-Click Quick Demo Login**
-   - จัดเรียงคิวผู้ป่วยที่มีสัญญาณเตือนวิกฤต (**`🚩 Red Flag`**) ขึ้นเป็นลำดับแรกสุดโดยอัตโนมัติ
-   - แปลคำตอบของคนไข้เป็นสรุปประวัติทางการแพทย์ทันที ทั้งแบบ **Rapid Bullet Note** และ **Narrative Paragraph** (พร้อมแยก **Pertinent Positives** และ **Pertinent Negatives**) และสร้าง **Medical English JSON Schema** สำหรับเชื่อมต่อระบบ HIS
-   - **โหมดซักประวัติข้างเตียงและแก้ไขคำตอบในฟอร์ม (`แก้ไขในฟอร์ม UI / Guided Edit`):** แพทย์สามารถดึงคำตอบของผู้ป่วยรายใดก็ได้กลับเข้ามาในหน้าฟอร์ม UI เพื่อใช้เป็นไกด์ซักประวัติข้างเตียงหรือปรับแก้คำตอบแล้วบันทึกทับผู้ป่วยรายเดิมได้ทันที
-   - **🤖 ระบบปรึกษา AI แพทย์ฉุกเฉิน (`1-Click Medical AI Consultant`):** รวบรวมข้อมูลผู้ป่วย อาการนำ สัญญาณวิกฤต โรคประจำตัว และผลตรวจร่างกายของแพทย์เป็น **Structured Clinical Consultation Prompt** สำหรับคัดลอกไปใช้ในคลิกเดียว พร้อมระบบวิเคราะห์แยกโรคและแนวทางรักษาในตัว (**Built-in Clinical Decision Support + Gemini API Integration**)
+1. **📱 ฝั่งคนไข้ (Patient Mobile / Kiosk Intake via Triage QR Code):**
+   - รองรับการสแกน QR Code จากบัตรคิวคัดกรอง (`Option 2 Minimal URL Payload`: `?role=patient&queue=...&hn=...&esi=...&bt=...`) และการกรอกข้อมูลผู้ป่วยเบื้องต้น (**Card 0**) พร้อมหน่วยอายุ `ปี / เดือน / วัน` และน้ำหนัก (กก.)
+   - **Dynamic Age Gate & 12 Adult ↔ Pediatric Redirects:** ตรวจจับอายุผู้ป่วยอัตโนมัติ (เช่น `age < 15`) เพื่อแนะนำสลับไปยังแบบประเมินเด็กเฉพาะวัย และจำกัดขอบเขตอายุใน CC เด็กตามเกณฑ์ `(min, max]` พร้อมตัดคำถามความรู้สึกภายในที่เด็กเล็กสื่อสารไม่ได้ออกตามช่วงวัย
+   - **Zero Default Bias & Patient Safety 100%:** ไม่มีการตั้งค่าเริ่มต้นบน Radio/Checkbox/Pain Scale, ห้ามแสดงธงแดง `🚩` สีแดงข่มขู่ หรือ `(สงสัย...)` บนหน้าคนไข้, ใช้ Universal Date (`dd/mm/yyyy`) และเวลา 24 ชั่วโมง (`HH:mm`), พร้อมแถบแจ้งเตือนข้อปฏิบัติเบื้องต้นส่วนต้น (`data-cc-top-banner`)
+   - เมื่อบันทึกเสร็จ ผู้ป่วยเข้าสู่หน้าสถานะคิว (`#patientStatusView`) สามารถแก้ไขข้อมูลย้อนหลังและส่งข้อเสนอแนะได้โดยไม่เห็นข้อมูลผู้ป่วยรายอื่น
 
----
-
-## 🗂️ สถาปัตยกรรมไฟล์ของโปรเจกต์ (Modular Multi-File Structure)
-
-โปรเจกต์ถูกแยกส่วนอย่างเป็นระเบียบเพื่อให้ทีมไอทีโรงพยาบาลนำไปต่อยอดได้ง่าย โดยยังคงสามารถ **ดับเบิลคลิกเปิดไฟล์ `index.html` ใช้งานได้ทันที (`file:///`) โดยไม่ต้องรัน Web Server**:
-
-| ชื่อไฟล์ | หน้าที่และความสำคัญ |
-| :--- | :--- |
-| [`index.html`](file:///c:/Users/A1466/Desktop/Medical%20history%20taking%20assistant/index.html) | โครงสร้างหน้าจอ UI ทั้งหมด (Role Simulator Bar, หน้าเลือก 23 อาการนำ, ฟอร์มซักประวัติ 4 อาการหลัก, หน้าสถานะคิวผู้ป่วย, หน้าแดชบอร์ดแพทย์, Staff Login Modal และ 1-Click AI Consultant Modal) |
-| [`clinical_knowledge.js`](file:///c:/Users/A1466/Desktop/Medical%20history%20taking%20assistant/clinical_knowledge.js) | **ฐานข้อมูลองค์ความรู้ทางการแพทย์แยกอิสระ (Standalone Clinical Knowledge Base):** เก็บรายการ 23 อาการนำ (`CHIEF_COMPLAINTS`), หน่วยเวลา 6 ระดับ (`UNIVERSAL_DURATION_UNITS`), คำนำหน้าชื่อ (`PATIENT_TITLES`), โครงสร้างคำถามและเงื่อนไข (`CLINICAL_KNOWLEDGE_BASE`), ข้อมูลผู้ป่วยตัวอย่าง 12 เคส (`getSeedPatients`) และเทมเพลตปรึกษา AI (`AI_CONSULTANT_CONFIG`) |
-| [`app.js`](file:///c:/Users/A1466/Desktop/Medical%20history%20taking%20assistant/app.js) | **ลอจิกหลักของแอปพลิเคชัน:** ระบบป้องกัน XSS (`escapeHtml`), ระบบจำกัดสิทธิ์ (`RBAC`), การจัดการบัตรคิว QR Code, การซิงค์ข้อมูลเข้าฟอร์ม 2 ทิศทาง (`populateFormFromPatient`), ระบบตรวจจับ Red Flags, ระบบสร้างรายงานแพทย์ + JSON Schema และ `1-Click AI Consultant` |
-| [`PROJECT_RULES.md`](file:///c:/Users/A1466/Desktop/Medical%20history%20taking%20assistant/PROJECT_RULES.md) | **กฎเหล็กและมาตรฐานการพัฒนาโปรเจกต์:** คู่มือบังคับสำหรับ AI Model และนักพัฒนาทุกคนที่เข้ามาทำงานต่อ (ครอบคลุมกฎ UX 4 ข้อ, มาตรฐานกลาง, OWASP Top 10 Security, TDD และเช็กลิสต์การเพิ่ม CC ใหม่) |
-| [`CLINICAL_ALGORITHMS.md`](file:///c:/Users/A1466/Desktop/Medical%20history%20taking%20assistant/CLINICAL_ALGORITHMS.md) | **เอกสารอ้างอิงอัลกอริทึมทางการแพทย์ฉบับสมบูรณ์:** สรุปชุดคำถาม กิ่งเจาะลึก และเกณฑ์ Red Flag ของทั้ง 4 อาการหลัก สำหรับส่งมอบให้ทีมแพทย์และนักพัฒนา HIS |
-| [`.cursorrules`](file:///c:/Users/A1466/Desktop/Medical%20history%20taking%20assistant/.cursorrules) | กฎอัตโนมัติสำหรับ AI Coding Assistant เพื่อให้เคารพสถาปัตยกรรมและกฎทางการแพทย์ของโปรเจกต์เสมอ |
+2. **👨‍⚕️ ฝั่งแพทย์และผู้ดูแลระบบ (Doctor Dashboard, Guided Intake & Admin Workbench):**
+   - เข้าสู่ระบบผ่าน **Staff Login Modal** (PIN) พร้อมจัดลำดับคิวผู้ป่วยที่มี `🚩 Red Flag` และ ESI วิกฤตขึ้นด้านบนอัตโนมัติ
+   - แปลงคำตอบคนไข้เป็น **Rapid Bullet Note**, **Narrative Paragraph**, และ **Dextor HIS Intermediate JSON Schema** พร้อมโหมด **แก้ไขในฟอร์ม UI (`Guided Edit`)** และ **Doctor Clinical Addendum**
+   - **🤖 ระบบปรึกษา AI แพทย์ฉุกเฉิน (`1-Click Medical AI Consultant`):** แพทย์กดปรึกษาได้ทันทีจากทุกอุปกรณ์ผ่าน **Centralized AI Proxy** (`/api/ai/consult`) ที่เข้ารหัส API Key ฝั่งเซิร์ฟเวอร์ด้วย **AES-256-GCM** (Admin ตั้งค่าครั้งเดียวใช้ได้ทุกเครื่อง โดยไม่ส่งคีย์จริงกลับเบราว์เซอร์) และรองรับ Direct API + PDPA Audit ในโหมด `file:///`
+   - **📊 ตารางข้อเสนอแนะสำหรับผู้ดูแลระบบ (Admin-Only Feedback Table):** แยกตารางจากข้อมูลผู้ป่วย ส่งออกเป็นไฟล์ CSV ได้ และมี **Zero-Disruption Auto-TTL** จัดการเฉพาะเคส `completed` เกิน `12` ชม.
 
 ---
 
-## 🩺 อาการสำคัญที่เปิดใช้งานเต็มรูปแบบแล้ว (4 Active Chief Complaints & 12 Seed Cases)
+## 🗂️ สถาปัตยกรรมไฟล์ของโปรเจกต์ (Zero-Build & Dual-Mode Architecture)
 
-1. **ปวดท้อง (`Abdominal pain` - `abdpain`):**
-   - OPQRST, ตำแหน่งปวดท้อง 9 ส่วน (ใช้คำว่า *"เหนือลิ้นปี่"* แทนคำว่ายอดอก), การปวดร้าว, 5 กิ่งเจาะลึกตามตำแหน่งและเพศหญิง (`RLQ Appendicitis`, `Epigastrium/RUQ`, `Flank/Groin`, `Suprapubic`, `Female OB-GYN / Ectopic Pregnancy`)
-   - เคสตัวอย่าง: `A-043` (Acute Appendicitis 🚩), `A-044` (Ruptured Ectopic Pregnancy 🚩), `A-045` (Acute Dyspepsia)
-2. **เจ็บแน่นหน้าอก (`Chest pain` - `chestpain`):**
-   - OPQRST, Pain Score Slider (0-10 พร้อม Emoji โดยไม่ค้างค่า Default), แบบประเมินความเสี่ยงโรคหัวใจขาดเลือดทุกเคส, กิ่งเจาะลึกปอด/ทางเดินอาหาร/กล้ามเนื้อ-อุบัติเหตุ/ปวดท้องร่วม, และหมวดคัดกรองข้อห้ามใช้ยาความเสี่ยงสูง 10 ข้อ (`Fibrinolytic` & `Nitroglycerin Contraindications`)
-   - เคสตัวอย่าง: `A-046` (Acute STEMI with Contraindications 🚩), `A-047` (Acute Aortic Dissection 🚩), `A-048` (GERD)
-3. **เหนื่อย / หายใจหอบเหนื่อย / หายใจลำบาก (`Dyspnea` - `dyspnea`):**
-   - Pop-up แยกอาการเหนื่อยหอบจากอาการอ่อนเพลียไม่มีแรง, ระดับความรุนแรง, ท่านอน (`Orthopnea` + จำนวนหมอน / `PND` / `Trepopnea`), เสียงและลักษณะการหายใจ 7 ข้อ, อาการร่วมคัดกรองโรคปอด/หัวใจ/ลิ่มเลือดอุดกั้นปอด (`PE/DVT`)/ภูมิแพ้รุนแรง (`Anaphylaxis`)/ภาวะกรดคั่ง และกิ่งเจาะลึกการใช้ยาพ่นฉุกเฉินในผู้ป่วย `Asthma/COPD`
-   - เคสตัวอย่าง: `A-051` (Acute Decompensated Heart Failure / Pulmonary Edema 🚩), `A-052` (Severe Asthma Exacerbation 🚩), `A-053` (Acute Pulmonary Embolism secondary to DVT 🚩)
-4. **ไข้ / หนาวสั่น (`Fever / Chills` - `fever`):**
-   - รูปแบบของไข้และการตอบสนองต่อยาลดไข้, การซักประวัติแยกตาม 6 ระบบร่างกายพร้อมกิ่งเจาะลึกอัตโนมัติและประวัติความเสี่ยงโรคเขตร้อน (`Leptospirosis`, `Scrub Typhus`, `Dengue`)
-   - เคสตัวอย่าง: `A-040` (Severe Pneumonia with Sepsis 🚩), `A-041` (Acute Meningitis 🚩), `A-042` (Viral URI)
+| ไฟล์ / โฟลเดอร์ | หน้าที่และความรับผิดชอบ | โควตา / หมายเหตุ |
+| :--- | :--- | :--- |
+| [`index.html`](index.html) | โครงสร้าง UI Shell หลัก (Landing, Card 0, Modals, Doctor/Admin Views, Script Loader) | `≤ 2,000` บรรทัด (ไม่เขียน Logic ใน HTML) |
+| [`clinical_knowledge_core.js`](clinical_knowledge_core.js) | บัญชี 50 อาการนำ (`CHIEF_COMPLAINTS`), คู่ Adult↔Pediatric 12 คู่, Age Brackets, Universal Date/Time Interceptor, Dextor HIS Payloads | `≤ 1,000` บรรทัด |
+| [`core_engine.js`](core_engine.js) | State Machine, Routing/QR Decode, RBAC, Queue, Guided Edit, Note Rendering | **Core System Freeze** (`≤ 3,200` บรรทัด) |
+| [`ai_consultant_core.js`](ai_consultant_core.js) | `1-Click AI Consultant`, PDPA Sanitization, Admin 3-Zone Workbench & Centralized AI Gateway Client | **Core System Freeze** (`≤ 1,000` บรรทัด) |
+| [`cc_modules/`](cc_modules) | โมดูลอาการนำอิสระ `01_abdpain.js` – `45_pediatric_head_injury.js` (HTML + Branching + Red Flags + 4 Seeds/โมดูล) | แต่ละไฟล์ `≤ 2,000` บรรทัด |
+| [`pmh_controls.js`](pmh_controls.js) | ตัวควบคุมประวัติโรคประจำตัว ยาประจำตัว และการแพ้ยา (รองรับทั้งผู้ใหญ่และเด็ก) | แยกจาก Core Engine |
+| [`storage_adapter.js`](storage_adapter.js) | ตัวเชื่อมข้อมูลอัตโนมัติ 2 โหมด (`file:///` `localStorage` vs REST API `/api/*` + Sync ในกิ่ง `pilot-vps`) | Auto-detect environment |
+| [`feedback_module.js`](feedback_module.js) | ระบบรับข้อเสนอแนะจากคนไข้/แพทย์ ตาราง Admin และ Export CSV | แยกอิสระจากเวชระเบียน |
+| [`server/`](server) | Node.js API Server (`api_server.js`), SQLite/PostgreSQL Adapter (`db.js`, `schema.sql`), AES-256-GCM AI Proxy (`ai_proxy.js`) | กิ่ง `pilot-vps` เพิ่ม [`server.js`](server.js) & Docker |
+| [`scripts/`](scripts) | `verify_cc.js` (ตรวจโมดูลรายตัว 27 จุด), `audit.js` (ตรวจสถาปัตยกรรม + สร้าง `AUDIT_REPORT.md`), `serve.js` (LAN + `/__qr`), `checkpoint.js` | Quality Gates & Tooling |
+| [`tests/`](tests) | `core_guard_test.js` (4 มิติ 180 เคส), `responsive_guard_test.js` (23 จุด), `feedback_and_backend_test.js` (Stage 1–3) | กิ่ง `pilot-vps` เพิ่ม `test_server_e2e.js` |
+| [`docs/`](docs) | `CC_MODULES_CATALOG.md`, `DEV_HANDOVER_ARCHITECTURE.md`, `CLINICIAN_CC_AUTHORING_GUIDE.md` | คู่มือแพทย์และนักพัฒนา HIS |
 
 ---
 
-## 🚀 วิธีเปิดใช้งานและทดสอบระบบ
+## 🩺 อาการสำคัญที่เปิดใช้งานแล้ว (45 Active CCs & 180 Seed Cases)
 
-1. **เปิดใช้งานทันที (ไม่ต้องติดตั้งโปรแกรมเสริม):**
-   - ดับเบิลคลิกไฟล์ `index.html` เพื่อเปิดใน Web Browser (Chrome, Edge, Safari)
-2. **การสลับบทบาทผู้ใช้งาน (Role Simulator Bar ด้านบนสุดของหน้าจอ):**
-   - กดปุ่ม **`มุมมองผู้ป่วย (Scan QR)`** เพื่อทดสอบการสแกนบัตรคิว เลือกอาการ กรอกประวัติ ดูหน้าสถานะคิว และกดแก้ไขประวัติของตนเอง
-   - กดปุ่ม **`มุมมองแพทย์ (ER Doctor)`** หรือ **`Admin`** เพื่อดูคิวผู้ป่วยทั้งหมดในห้องฉุกเฉิน แก้ไขประวัติผู้ป่วยผ่านฟอร์ม UI (`Guided Edit`) บันทึกการตรวจร่างกาย และใช้งาน **`1-Click AI Consultant`**
-3. **การทดสอบผ่าน URL จำลองการสแกน QR Code จากจุดคัดกรอง:**
-   - สามารถต่อท้าย URL ด้วย `?role=patient&queue=A-089&hn=6791234&title=นาย+(Mr.)&name=สมศักดิ์+ใจดี&age=50` เพื่อเข้าสู่หน้าคนไข้พร้อมข้อมูลบัตรคิวทันที
+ดูรายละเอียดเกณฑ์ Red Flag และตรรกะทางคลินิกครบทุกข้อใน [`docs/CC_MODULES_CATALOG.md`](docs/CC_MODULES_CATALOG.md)
+
+### กลุ่มผู้ใหญ่ (34 Active Modules)
+- **อายุรกรรม & ศัลยกรรมช่องท้อง (01–19):** `abdpain` (ปวดท้อง), `chestpain` (เจ็บแน่นหน้าอก), `dyspnea` (เหนื่อย/หายใจลำบาก), `fever` (ไข้/หนาวสั่น), `dizziness` (เวียนศีรษะ/บ้านหมุน), `headache` (ปวดศีรษะ), `stroke_deficit` (ปากเบี้ยว อ่อนแรง พูดไม่ชัด — Fast Track), `seizure` (ชัก), `syncope` (หมดสติ/วูบ), `altered_mental` (ซึมลง/สับสน), `vomiting` (คลื่นไส้/อาเจียน), `diarrhea` (ท้องเสีย), `gi_bleed` (อาเจียนเป็นเลือด/ถ่ายดำ/ถ่ายเป็นเลือด), `palpitation` (ใจสั่น), `weakness` (อ่อนเพลีย/กินไม่ได้), `allergy` (ผื่นแพ้เฉียบพลัน/Anaphylaxis), `urinary_retention` (ปัสสาวะไม่ออก), `dysuria` (ปัสสาวะแสบขัด), `hematuria` (ปัสสาวะเป็นเลือด)
+- **กระดูก ทรวงอก หู-คอ-จมูก ความดัน & จิตเวช (20–25):** `back_pain` (ปวดหลัง), `neck_shoulder_pain` (ปวดต้นคอ/บ่า/หลังช่วงบน), `hemoptysis` (ไอเป็นเลือด), `epistaxis` (เลือดกำเดาไหล), `hypertension` (ตรวจพบความดันโลหิตสูง), `psychiatric_emergency` (เอะอะโวยวาย/จิตเวช)
+- **อุบัติเหตุ สัตว์กัด สารพิษ & ทำร้ายตนเอง (26–33, 44):** `laceration_bleeding` (บาดแผลฉีกขาด/เลือดออก), `fall_trauma` (พลัดตกหกล้ม), `animal_bite` (สุนัข/แมว/สัตว์เลี้ยงลูกด้วยนมกัด), `venomous_bite` (แมลง/งู/สัตว์มีพิษกัดต่อย), `physical_assault` (ถูกทำร้ายร่างกาย), `traffic_accident` (อุบัติเหตุจราจร), `poisoning` (ได้รับสารพิษ/กินยาเกินขนาด), `self_harm` (ทำร้ายตนเอง/พยายามฆ่าตัวตาย), `head_injury` (บาดเจ็บศีรษะ — Isolated Head Injury + Canadian CT Head Rule)
+
+### กลุ่มผู้ป่วยเด็กเฉพาะช่วงวัย (11 Active Pediatric Modules)
+- **34 `pediatric_fever`** (ไข้ < 5 ปี: `≤ 28 วัน` / `> 28 วัน – ≤ 3 เดือน` / `> 3 – ≤ 12 เดือน` / `> 1 – 5 ปี`)
+- **35 `pediatric_dyspnea`** (เหนื่อย/หายใจหอบ < 15 ปี: `≤ 6 เดือน` / `> 6 เดือน – ≤ 5 ปี` / `> 5 – 15 ปี`)
+- **36 `pediatric_abdpain`** (ปวดท้อง < 12 ปี: `≤ 3 เดือน` / `> 3 เดือน – ≤ 3 ปี` / `> 3 – 12 ปี`)
+- **37 `pediatric_vomiting`** (คลื่นไส้/อาเจียน < 12 ปี: `≤ 3 เดือน` / `> 3 เดือน – ≤ 3 ปี` / `> 3 – 12 ปี`)
+- **38 `pediatric_seizure`** (ชัก/เกร็งกระตุก < 6 ปี: `≤ 1 เดือน` / `> 1 – ≤ 6 เดือน` / `> 6 เดือน – 6 ปี`)
+- **39 `pediatric_lethargy`** (ซึมลง/ไม่ดูดนม < 1 ปี: `≤ 1 เดือน` / `> 1 – 12 เดือน`)
+- **40 `pediatric_gi_bleed`** (เลือดออกทางเดินอาหาร < 10 ปี: `≤ 1 เดือน` / `> 1 เดือน – ≤ 1 ปี` / `> 1 – 10 ปี`)
+- **41 `pediatric_chestpain`** (เจ็บแน่นหน้าอก < 15 ปี: `≤ 5 ปี` / `> 5 – 15 ปี`)
+- **42 `pediatric_palpitation`** (ใจสั่น < 15 ปี: `≤ 1 ปี` / `> 1 – ≤ 5 ปี` / `> 5 – 15 ปี`)
+- **43 `pediatric_syncope`** (หมดสติวูบ < 15 ปี: `≤ 1 ปี` / `> 1 – ≤ 5 ปี` / `> 5 – 15 ปี`)
+- **45 `pediatric_head_injury`** (บาดเจ็บศีรษะ < 15 ปี — PECARN 2 ช่วงวัย: `≤ 2 ปี` / `> 2 – 15 ปี`)
+
+### อาการนำ Phase 12 ที่ลงทะเบียนไว้รอพัฒนา (`active: false`, 5 รายการ)
+`fracture_deformity` (กระดูกหัก / ผิดรูป) | `foreign_body_throat` (สิ่งแปลกปลอม / ก้างปลาติดคอ) | `ear_pain` (ปวดหู) | `eye_pain` (ปวดตา / เจ็บตา) | `blurred_vision` (ตาเบลอ / มองไม่เห็น / มองไม่ชัด)
+
+---
+
+## 🚀 วิธีเปิดใช้งาน การทดสอบ และ Deployment
+
+1. **โหมดเปิดไฟล์ตรง (`file:///` — Zero-Build Demo / Standalone Intranet):**
+   - ดับเบิลคลิกไฟล์ [`index.html`](index.html) เพื่อเปิดใช้งานใน Chrome, Edge หรือ Safari ได้ทันที
+   - ทดสอบ QR Code ได้โดยต่อท้าย URL เช่น `?role=patient&queue=E3-054&hn=6788412&esi=3`
+2. **โหมด Local Backend (Node.js >= 22.5 + Built-in SQLite + Centralized AI Proxy):**
+   ```bash
+   node server/api_server.js     # ค่าเริ่มต้นพอร์ต 3000 (/api/health, /__qr สำหรับสแกนทดสอบผ่าน Wi-Fi)
+   ```
+3. **โหมด Pilot VPS (`pilot-vps` branch + Docker Compose + Traefik HTTPS):**
+   - ดูคู่มือฉบับเต็มที่ [`server/README_DEPLOYMENT.md`](server/README_DEPLOYMENT.md)
+   - กิ่ง `pilot-vps` รวม [`server.js`](server.js) + `sync_manager.js` + `docker-compose.yml` สำหรับรัน container `er-assistant` พอร์ต `3001` พร้อม Persistent Volume `er_patient_data:/app/data`
+4. **ชุดคำสั่งตรวจสอบคุณภาพบังคับ (Quality Gates):**
+   ```bash
+   node scripts/verify_cc.js --cc <cc_id>     # ตรวจโมดูลรายตัว 27 จุด (Quote, Core Freeze, UI & Seeds)
+   node scripts/audit.js                      # ตรวจสถาปัตยกรรม + โควตาไฟล์ + สร้าง AUDIT_REPORT.md
+   node tests/core_guard_test.js              # ตรวจ Core Guard 4 มิติ ครบทั้ง 45 โมดูล & 180 เคส
+   node tests/responsive_guard_test.js        # ตรวจ Responsive UI & Mobile Safe Area 23 จุด
+   node tests/feedback_and_backend_test.js    # ตรวจ Feedback, SQLite REST API, TTL & AI Proxy (Stage 1-3)
+   ```

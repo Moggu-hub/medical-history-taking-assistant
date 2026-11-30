@@ -1,12 +1,12 @@
 # 📚 สารบัญและข้อกำหนดอาการนำทางคลินิก (Chief Complaints Master Catalog & Clinical Logic)
 **Project:** ระบบผู้ช่วยซักประวัติและคัดกรองอัจฉริยะสำหรับห้องฉุกเฉิน (Smart Triage & Clinical Intake Web Assistant)  
 **Target Facility:** ห้องฉุกเฉิน โรงพยาบาลราชบุรี (Ratchaburi Hospital ER)  
-**Status:** 32 Active Modules Completed | 121 Seed Cases Verified | 0 Upcoming Modules Planned  
-**Purpose:** เอกสารอ้างอิงกลาง (Single Clinical Reference) รวบรวมข้อกำหนด สัญญาณเตือนวิกฤต (Red Flags) ตรรกะการประเมินแยกโรค และเคสจำลองของทั้ง 20 อาการ โดยไม่ต้องใส่คอมเมนต์ยาวในไฟล์ `.js` เพื่อรักษาโควตาความยาวไฟล์ (`Line Quota <= 2,000 บรรทัด`)
+**Status:** 45 Active Modules Completed (34 Adult + 11 Pediatric) | 180 Seed Cases Verified | 5 Upcoming Modules Planned  
+**Purpose:** เอกสารอ้างอิงกลาง (Single Clinical Reference) รวบรวมข้อกำหนด สัญญาณเตือนวิกฤต (Red Flags) ตรรกะการประเมินแยกโรค และเคสจำลองของทั้ง 45 อาการนำที่เปิดใช้งานแล้ว โดยไม่ต้องใส่คอมเมนต์ยาวในไฟล์ `.js` เพื่อรักษาโควตาความยาวไฟล์ (`Line Quota <= 2,000 บรรทัด`)
 
 ---
 
-## 1. ตารางสรุป 20 CC Modules ที่เสร็จสมบูรณ์แล้ว (Active Master Registry)
+## 1. ตารางสรุป 45 CC Modules ที่เปิดใช้งานแล้ว (Active Master Registry: 34 Adult + 11 Pediatric)
 
 | ลำดับ / ID | ชื่อไฟล์ (`cc_modules/`) | อาการนำ (Chief Complaint) | การ์ดคำถาม (Cards) | เงื่อนไขวิกฤตฉุกเฉิน ESI 1–2 (Key Red Flags & Life Threats) | เคสจำลอง (Seeds) |
 | :---: | :--- | :--- | :---: | :--- | :---: |
@@ -42,6 +42,19 @@
 | **30**<br>`physical_assault` | `30_physical_assault.js` | **ถูกทำร้ายร่างกาย**<br>(Physical Assault / Violence) | 4 การ์ด | • Penetrating Neck / Torso / Hemorrhagic Shock (ESI 1: บาดแผลแทง/ฟัน/ยิง เสียเลือดวิกฤต)<br>• Strangulation with Airway Compromise (ESI 2: ถูกบีบคอ/รัดคอ เสียงแหบ กลืนไม่ได้ ช้ำรอบคอ)<br>• Severe Head TBI with Maxillofacial Blowout (ESI 2: สลบ ซึม อาเจียน เลือด/น้ำใสออกหูจมูก ดั้งหักยุบ)<br>• Intimate Partner Violence & Immediate Safety Threat (ESI 2: ความรุนแรงในครอบครัว เฝ้าระวังความปลอดภัย) | 4 เคส |
 | **31**<br>`traffic_accident` | `31_traffic_accident.js` | **ได้รับบาดเจ็บจากอุบัติเหตุจราจร**<br>(Traffic Accident Injury) | 4 การ์ด | • Active Massive Bleeding & Hemorrhagic Shock (ESI 1: เสียเลือดรุนแรง ช็อก ความดันตก)<br>• C-Spine Instability & Spinal Cord Injury (ESI 1: ปวดคอรุนแรง แขนขาชาอ่อนแรง)<br>• Open Fracture with Neurovascular Deficit (ESI 2: กระดูกโผล่ ปลายมือ/เท้าซีดเย็น)<br>• High-Energy Crash Mechanism / Vehicle Ejection (ESI 2: ร่างกระเด็นหลุด ติดในซากรถ รถพลิกคว่ำ) | 4 เคส |
 | **32**<br>`poisoning` | `32_poisoning.js` | **ได้รับสารพิษ / กินยาเกินขนาด**<br>(Poisoning / Drug Overdose) | 4 การ์ด | • Toxic Airway / CNS Emergency (ESI 1: ซึมหมดสติ ชักเกร็ง หายใจแผ่วช้า แน่นตีบในลำคอ)<br>• Corrosive / Caustic Ingestion (ESI 1: สารกัดกร่อนกรด/ด่าง แสบไหม้ปากคอกลืนไม่ได้ - ห้ามล้างท้อง/ห้ามถ่านกัมมันต์)<br>• Cholinergic Crisis (ESI 1: ยาฆ่าแมลงเกษตร น้ำลายฟูมปาก เหงื่อท่วม ปัสสาวะราด - Atropine + 2-PAM stat)<br>• Paracetamol Staggered Overdose (ESI 2: ทานยาซ้ำหลายรอบ ทานเกินขนาด - ตรวจเอนไซม์ตับ & NAC stat)<br>• Cardiotoxic / Sedative / Methanol / Suicidal Risk (ESI 1-2: ยาหัวใจ ยานอนหลับ สุราเถื่อน ควันไฟ หรือตั้งใจทำร้ายตนเอง) | 4 เคส |
+| **33**<br>`self_harm` | `33_self_harm.js` | **ทำร้ายตนเอง / พยายามฆ่าตัวตาย**<br>(Self-harm / Suicidal attempt) | 4 การ์ด | • Major Vascular & Tendon Injury (บาดแผลกรีดลึก เลือดออกมาก เอ็น/เส้นประสาทขาด)<br>• Airway & Laryngeal Trauma (แขวนคอ/รัดคอ เสียงแหบ หายใจหวีด คอบวม)<br>• High Imminent Suicide Risk (ความตั้งใจทำร้ายตนเองซ้ำ วางแผน/สั่งเสีย เฝ้าระวัง 1:1)<br>• Multi-System Trauma / Coma (กระโดดที่สูง ร่วมกับบาดเจ็บ 7 โซนร่างกาย หรือหมดสติ) | 4 เคส |
+| **34**<br>`pediatric_fever` | `34_pediatric_fever.js` | **ไข้ ในเด็กอายุ < 5 ปี**<br>(Pediatric Fever) | 4 การ์ด | • Neonatal Fever `≤ 28 วัน` (Critical Sepsis Risk / Full Septic Workup)<br>• Young Infant `> 28 วัน – ≤ 3 เดือน` (Serious Bacterial Infection Risk)<br>• Acute Meningismus / Sepsis (ซึม ปลุกยาก กระหม่อมโป่ง คอแข็ง จุดจ้ำเลือด)<br>• Prolonged Fever `≥ 5 วัน` ร่วมกับเกณฑ์ Kawasaki Disease | 4 เคส |
+| **35**<br>`pediatric_dyspnea` | `35_pediatric_dyspnea.js` | **เหนื่อย / หายใจหอบ ในเด็กอายุ < 15 ปี**<br>(Pediatric Dyspnea) | 4 การ์ด | • Imminent Respiratory Failure (หยุดหายใจ/คราง อกบุ๋ม ปีกจมูกบาน เขียว ซึม)<br>• Upper Airway Obstruction (Stridor, Croup รุนแรง, สงสัยสำลักสิ่งแปลกปลอม)<br>• Severe Asthma Attack / Refractory Wheezing (พ่นยาไม่ดีขึ้น เคยใส่ท่อ/ICU)<br>• Pediatric DKA / Myocarditis / Pneumothorax (หอบลึกซึม ปวดท้อง นอนราบไม่ได้) | 4 เคส |
+| **36**<br>`pediatric_abdpain` | `36_pediatric_abdpain.js` | **ปวดท้อง ในเด็กอายุ < 12 ปี**<br>(Pediatric Abdominal Pain) | 4 การ์ด | • Bilious Vomiting / Bowel Obstruction / Malrotation (อาเจียนเขียวปนน้ำดี ท้องอืดตึง)<br>• Intussusception (ปวดบิดเป็นพักๆ ร้องงอเข่า ถ่ายมูกเลือดคล้ายเยลลี่ ซึม)<br>• Acute Appendicitis / Peritonitis (RLQ กดเจ็บ สะท้านไอเดิน มีไข้)<br>• Shock / Child Abuse / Pediatric OB-GYN (`≥ 10 ปี` ขาด ปจด./ตกเลือด) | 4 เคส |
+| **37**<br>`pediatric_vomiting` | `37_pediatric_vomiting.js` | **คลื่นไส้ / อาเจียน ในเด็กอายุ < 12 ปี**<br>(Pediatric Vomiting) | 4 การ์ด | • Hypertrophic Pyloric Stenosis (ทารกอาเจียนพุ่งหลังดูดนมทันที หิวนมต่อ น้ำหนักไม่ขึ้น)<br>• Bilious Vomiting / Bowel Obstruction & Severe Dehydration (ปัสสาวะน้อย ตาลึก ซึม)<br>• Raised ICP / Brain Tumor / Head Trauma (อาเจียนพุ่ง ปวดหัวตอนเช้า ล้มหัวฟาด)<br>• Pediatric DKA / Ingested Poisoning | 4 เคส |
+| **38**<br>`pediatric_seizure` | `38_pediatric_seizure.js` | **ชัก / เกร็งกระตุก ในเด็กอายุ < 6 ปี**<br>(Pediatric Seizure) | 4 การ์ด | • Status Epilepticus (ชักนาน > 5 นาที หรือชักซ้ำโดยยังไม่ฟื้นสติ)<br>• Neonatal Seizure `≤ 1 เดือน` / Non-Febrile First Seizure / Focal Seizure<br>• Suspected CNS Infection (ไข้สูง คอแข็ง กระหม่อมโป่ง ซึมไม่ฟื้นหลังชัก)<br>• Post-Traumatic / Accidental Drug or Poison Ingestion | 4 เคส |
+| **39**<br>`pediatric_lethargy` | `39_pediatric_lethargy.js` | **ซึมลง / ไม่ดูดนม / อ่อนเพลีย ในเด็กอายุ < 1 ปี**<br>(Infant Lethargy) | 4 การ์ด | • Neonatal Sepsis / Hypoglycemia (`≤ 1 เดือน` ไม่ดูดนม ตัวเย็น/ไข้ ตัวอ่อนเหลว)<br>• Critical Dehydration / Shock (ไม่ปัสสาวะ > 6 ชม. กระหม่อมบุ๋ม ซึมปลุกยาก)<br>• Shaken Baby / Abusive Head Trauma & Intussusception<br>• Congenital Heart Failure (ดูดนมเหนื่อย เหงื่อท่วมศีรษะ ตัวเขียว) | 4 เคส |
+| **40**<br>`pediatric_gi_bleed` | `40_pediatric_gi_bleed.js` | **อาเจียนเป็นเลือด / ถ่ายดำ / ถ่ายเป็นเลือดสด (< 10 ปี)**<br>(Pediatric GI Bleeding) | 4 การ์ด | • Hemodynamic Shock / Massive Hematemesis (อาเจียนเลือดสด ซีด ใจเต้นเร็ว)<br>• NEC `≤ 1 เดือน` (ทารกคลอดก่อนกำหนด ท้องอืด ถ่ายปนเลือด ซึม)<br>• Intussusception / Meckel Diverticulum (ถ่ายเป็นเลือด/มูกเลือด ปวดท้องเป็นพักๆ)<br>• Corrosive Ingestion / Variceal Bleed (กลืนกรด-ด่าง โรคตับ) | 4 เคส |
+| **41**<br>`pediatric_chestpain` | `41_pediatric_chestpain.js` | **เจ็บแน่นหน้าอก ในเด็กอายุ < 15 ปี**<br>(Pediatric Chest Pain) | 4 การ์ด | • Exertional Chest Pain / Arrhythmia / Family Sudden Death `< 40 ปี`<br>• Myocarditis / Pericarditis (หลังไข้หวัด/ท้องเสีย เหนื่อย นอนราบไม่ได้ ปวดร้าวไหล่)<br>• Spontaneous Pneumothorax / Asthma Crisis (เจ็บอกฉับพลัน หอบเหนื่อย)<br>• Kawasaki Coronary History / Foreign Body Esophagus | 4 เคส |
+| **42**<br>`pediatric_palpitation` | `42_pediatric_palpitation.js` | **ใจสั่น ในเด็กอายุ < 15 ปี**<br>(Pediatric Palpitations) | 4 การ์ด | • Pediatric SVT / Hemodynamic Instability (ใจเต้นเร็วรัวมากหน้ามืด หอบ เหงื่อแตก)<br>• Exertional Palpitation / Congenital Heart / Family Sudden Death `< 40 ปี`<br>• Acute Myocarditis Post-Viral (หลังไข้ 1–2 สัปดาห์ ใจสั่นขณะพัก อ่อนเพลียซึม)<br>• Drug / Sympathomimetic Toxicity | 4 เคส |
+| **43**<br>`pediatric_syncope` | `43_pediatric_syncope.js` | **หมดสติวูบ ในเด็กอายุ < 15 ปี**<br>(Pediatric Syncope) | 4 การ์ด | • Exertional / Swimming Syncope & Sudden Collapse without Prodrome (Cardiac Syncope)<br>• Cyanotic Spell / Breath-Holding with Prolonged Unconsciousness / Seizure-like Activity<br>• Post-Syncope Head Trauma / Shaken Injury & Household Drug/Poison Exposure<br>• Family Sudden Death `< 40 ปี` / Structural Heart Disease | 4 เคส |
+| **44**<br>`head_injury` | `44_head_injury.js` | **บาดเจ็บศีรษะ**<br>(Head injury / Head trauma) | 3 การ์ด | • Level of Consciousness Decline / Prolonged LOC (`≥ 5 นาที`) / Post-Traumatic Seizure<br>• Anticoagulant / Antiplatelet / Elderly (`≥ 65 ปี`) on High ICH Watch (Warfarin/DOACs)<br>• Basilar Skull Fracture Signs (CSF/เลือดออกหู-จมูก, Raccoon Eyes, Battle's Sign)<br>• Canadian CT Head Rule Criteria (อาเจียน `≥ 2 ครั้ง`, ตกที่สูง `> 1 ม.`, Amnesia, ปวดคอ C-Spine) | 4 เคส |
+| **45**<br>`pediatric_head_injury` | `45_pediatric_head_injury.js` | **บาดเจ็บศีรษะ ในเด็กอายุ < 15 ปี**<br>(Pediatric Head Injury) | 3 การ์ด | • Altered Mental Status / LOC `≥ 5 วินาที` / Seizure / Skull Depressed or Tense Fontanelle<br>• PECARN `< 2 ปี` Non-Frontal Scalp Hematoma / Fall `≥ 0.9 ม.` / Poor Feeding / Behavioral Change<br>• PECARN `2–15 ปี` Fall `≥ 1.5 ม.`, Vomiting `≥ 2 ครั้ง` or Projectile, Severe Headache, Basilar Skull Signs<br>• Non-Accidental Trauma (NAT / Suspicious Mechanism Inconsistency) | 4 เคส |
 
 ---
 
@@ -178,20 +191,30 @@
 * **Tetanus Toxoid Booster Criteria:**
   - คำนวณความเสี่ยงบาดทะยักตามระยะเวลาฉีดเข็มล่าสุด ($\le$ 5 ปี, 5-10 ปี, $> 10$ ปี หรือไม่เคยฉีด/ไม่แน่ใจ) สัมพันธ์กับระดับความสกปรกของแผลกัด
 
+### 2.16 Self-Harm Multi-Region Trauma & Imminent Suicide Risk (`33_self_harm.js`)
+* **หลักการประเมินคู่ขนาน (Medical Stabilization + Suicide Watch):** คัดกรองวิธีทำร้ายตนเอง (ของมีคม แขวนคอ/รัดคอ กระโดดที่สูง กินยา/สารพิษ), 7 โซนร่างกาย (ศีรษะ คอ อก ท้อง แขน/นิ้ว ขา อื่นๆ) แบบ C-AP15 แยกแถวข้าง-ลักษณะแผล, ภาวะอุดกั้นทางเดินหายใจ, และ Active Suicidal Intent เพื่อสั่งเฝ้าระวัง 1:1 ทันที
+
+### 2.17 Isolated Head Injury & Canadian CT Head Rule (`44_head_injury.js`)
+* **Scope Guard Top Banner:** จำกัดขอบเขตเฉพาะบาดเจ็บศีรษะเพียงตำแหน่งเดียว (หากบาดเจ็บหลายส่วนให้กลับไปเลือก `traffic_accident`, `fall_trauma`, หรือ `physical_assault`)
+* **Context-Aware Gating:** เปิดกิ่งระดับความสูงเฉพาะเมื่อตกจากที่สูง, ถามหมวกนิรภัยเฉพาะอุบัติเหตุจราจร, เปิดหมวดวัคซีนบาดทะยักเฉพาะเมื่อมีแผลเปิด/เลือดออก, และคัดกรองยาต้านแข็งตัวของเลือด/ต้านเกล็ดเลือด (Warfarin, NOACs, Aspirin, Clopidogrel) + Basilar Skull Fracture Signs + C-Spine Precautions
+
+### 2.18 Pediatric Age-Adaptive & Developmental Screening (`34`–`43`, `45`)
+* **Strict Upper-Bound Interval Rule `(min, max]` & `maxAgeYears` Gate:** อายุที่ตรงกับจุดตัดรอยต่อพอดีอยู่ในช่วงวัยล่างเสมอ (เช่น `24 เดือน` ใน `45_pediatric_head_injury.js` -> `เด็กเล็ก ≤ 2 ปี`; `28 วัน` ใน `34_pediatric_fever.js` -> `ทารกแรกเกิด ≤ 28 วัน`) และล็อกฟอร์มเป็น `over_age` เฉพาะเมื่อ `ageMonths > maxMonths`
+* **Subjective Symptom Developmental Gating:** ซ่อนคำถามที่อาศัยความรู้สึกภายในของเด็กเล็ก (เช่น Pain Scale 0–10, อาการเตือนก่อนวูบ, ลักษณะปวดท้อง/เจ็บอกเชิงความรู้สึก) ในช่วงวัยที่ยังสื่อสารไม่ได้ แทนที่ด้วยพฤติกรรมที่ผู้ปกครองสังเกตได้จริง (ร้องไม่หยุด ตัวอ่อน ดูดนมลดลง) และเพิ่มตัวเลือก `ไม่ทราบ / เด็กยังไม่สามารถบอกได้` ในช่วงอายุที่คาบเกี่ยว พร้อม 12 คู่สลับอัตโนมัติ Adult↔Pediatric (`ADULT_TO_PEDIATRIC_CC_MAP` & `PEDIATRIC_TO_ADULT_CC_MAP`)
+
 ---
 
-## 3. Roadmap Placeholder สำหรับโมดูลถัดไป (Trauma, Toxicology & New ER CCs)
+## 3. Roadmap Placeholder สำหรับโมดูลถัดไป (Phase 12 Pending ER CCs — 5 รายการ)
 
-โครงสร้างและข้อกำหนดเบื้องต้นสำหรับอาการสำคัญกลุ่มอุบัติเหตุ สารพิษ กุมารเวชศาสตร์ และอาการทางอายุรศาสตร์/จิตเวชฉุกเฉินใหม่ ที่พร้อมพัฒนาต่อ:
+รายการที่ลงทะเบียนโครงสร้างไว้ใน `CHIEF_COMPLAINTS` (`active: false`) เพื่อรอวางแผนและพัฒนาต่อในเฟสถัดไป:
 
-| รหัสไฟล์ / ID | อาการนำ (Planned Chief Complaint) | กลุ่มโรค (Category) | ประเด็นคำถามหลักที่ต้องครอบคลุม (Key Question Scope) | สัญญาณเตือนวิกฤต ESI 1–2 ที่ต้องดักจับ (Anticipated Red Flags) |
-| :---: | :--- | :---: | :--- | :--- |
-| **22**<br>`22_traffic_accident.js`<br>`traffic_accident` | **ได้รับบาดเจ็บจากอุบัติเหตุจราจร**<br>(Traffic Accident Injury) | Trauma | • กลไกการเกิดเหตุ (High-Energy: ชนแล้วกระเด็น, รถคว่ำ, ผู้โดยสารในคันเดียวกันเสียชีวิต)<br>• อุปกรณ์ป้องกัน (หมวกกันน็อก, เข็มขัดนิรภัย)<br>• อาการสลบ/ความจำเสื่อมชั่วขณะ (Loss of consciousness / Amnesia) | • Hemodynamic Instability / Pelvic Fracture<br>• Airway Compromise / Flail Chest<br>• Cervical Spine Injury / แขนขาขยับไม่ได้<br>• Severe Head Trauma (GCS ดิ่งลง, ม่านตาไม่เท่ากัน) |
-| **25**<br>`25_pediatric_seizure.js`<br>`pediatric_seizure` | **ชักเกร็งในเด็กอายุ < 6 ปี**<br>(Pediatric / Febrile Seizure) | Pediatric | • อายุของเด็ก (เดือน/ปี)<br>• มีไข้นำมาก่อนหรือไม่ และอุณหภูมิเท่าไร<br>• ลักษณะการชัก (เกร็งกระตุกทั้งตัว Generalized vs ชักกระตุกครึ่งซีก Focal)<br>• ระยะเวลาที่ชัก (< 15 นาที Simple vs > 15 นาที Complex)<br>• เด็กชักซ้ำภายใน 24 ชั่วโมงหรือไม่ | • Status Epilepticus ในเด็ก (ชักต่อเนื่อง > 5 นาที)<br>• Suspected Bacterial Meningitis (กระหม่อมโป่งตึง คอแข็ง ไม่ยอมสบตา ร้องคราง)<br>• Complex Febrile Seizure (ชักเฉพาะที่ หรือชักซ้ำ)<br>• ซึมมาก ไม่ยอมดูดนม หรือหายใจลำบากหลังชัก |
-| **28**<br>`28_venomous_bite.js`<br>`venomous_bite_sting` | **แมลง / งู / สัตว์มีพิษกัดต่อย**<br>(Venomous Creature Bites / Stings) | Toxicology | • ชนิดของสัตว์ (งูพิษ, ผึ้ง, ต่อ, แตน, แมงป่อง, ตะขาบ, แมงกะพรุน)<br>• อาการระบบประสาท (หนังตาตก กลืนลำบาก แขนขาอ่อนแรง หายใจลำบาก)<br>• อาการระบบเลือด (เลือดออกตามไรฟัน แผลบวมเขียวช้ำ เลือดไหลไม่หยุด) | • Respiratory Muscle Paralysis (หายใจล้มเหลว กลืนน้ำลายไม่ได้ - ESI 1)<br>• Severe Bleeding / DIC (เลือดออกในช่องปาก ปัสสาวะเป็นเลือด - ESI 2)<br>• Severe Anaphylaxis จากผึ้ง/ต่อ/แตนต่อย (หลอดลมตีบ ช็อก) |
-| **29**<br>`29_poisoning.js`<br>`poisoning` | **ได้รับสารพิษ / กินยาเกินขนาด**<br>(Poisoning & Overdose) | Toxicology | • ชนิดและชื่อของสารพิษหรือยา (พาราเซตามอล, ยานอนหลับ, ยาฆ่าแมลง, น้ำยาล้างห้องน้ำ)<br>• ปริมาณและเวลาที่รับประทาน<br>• เจตนา (อุบัติเหตุ vs ตั้งใจทำร้ายตัวเอง Suicidal Intent) | • Cholinergic Crisis (SLUDGE: ชัก ช็อก หายใจไม่ออก - Organophosphate)<br>• Opioid Toxidrome (รูม่านตาหดเล็ก Pinpoint + โคม่า + หยุดหายใจ)<br>• Corrosive Ingestion (กลืนกรด/ด่างรุนแรง เสี่ยงหลอดอาหารทะลุ)<br>• Paracetamol Overdose > 150 mg/kg หรือ > 7.5 g |
-| **32**<br>`32_physical_assault.js`<br>`physical_assault` | **ถูกทำร้ายร่างกาย**<br>(Physical Assault / Violence) | Trauma / Forensic | • อาวุธที่ใช้ทำร้าย (ของแข็งทุบตี, มีดแทง, อาวุธปืน Penetrating trauma)<br>• ตำแหน่งที่ถูกทำร้าย (ศีรษะ, ใบหน้า, ลำคอ, หน้าอก, ช่องท้อง)<br>• สลบ/หมดสตินำมาก่อนหรือไม่, ประวัติความรุนแรงในครอบครัว (Domestic violence) | • Penetrating Trauma to Torso / Neck (แผลถูกแทง/ยิง บริเวณคอ อก ท้อง - ESI 1)<br>• Severe Traumatic Brain Injury (GCS ลดลง, เลือดออกหู/จมูก Base of skull fracture)<br>• Internal Bleeding with Hemodynamic Shock |
-| **33**<br>`33_self_harm.js`<br>`self_harm` | **ทำร้ายตนเอง / พยายามฆ่าตัวตาย**<br>(Self-harm / Suicidal Attempt) | Psych / Crisis | • วิธีการทำร้ายตนเอง (กรีดข้อมือ, กินยา/สารเคมี, แขวนคอ, กระโดดตึก)<br>• อาการทางกายเฉียบพลันหลังก่อเหตุ (ระดับความรู้สึกตัว, หายใจไม่ออก, เลือดออกมาก)<br>• ความตั้งใจในการฆ่าตัวตายซ้ำ (Active Suicidal Intent / High Lethality Plan) | • Near-Hanging / Strangulation (ทางเดินหายใจบวม หลอดลมตีบ ขาดออกซิเจน - ESI 1)<br>• Active Bleeding from Wrist/Neck Laceration (แผลกรีดลึกถูกเส้นเลือดแดง)<br>• Critical Intoxication / Drug Overdose with Coma<br>• High Suicidal Risk requiring 1:1 Physical Watch |
+| รหัส ID | อาการนำ (Planned Chief Complaint) | ชื่อภาษาอังกฤษ (titleEn) | ประเด็นคำถามหลักที่ต้องครอบคลุม | สัญญาณเตือนวิกฤตที่ต้องดักจับ (Anticipated Red Flags) |
+| :--- | :--- | :--- | :--- | :--- |
+| `fracture_deformity` | **กระดูกหัก / ผิดรูป** | Fracture / Deformity | ตำแหน่ง ข้าง/นิ้ว ลักษณะผิดรูป แผลเปิด อาการชา/ซีดเย็นปลายมือเท้า NPO | Open Fracture, Neurovascular Compromise (6Ps), Compartment Syndrome, Pelvic/Femur Instability |
+| `foreign_body_throat` | **สิ่งแปลกปลอม / ก้างปลาติดคอ** | Foreign body / Fishbone in throat | ชนิดสิ่งแปลกปลอม (ก้างปลา กระดูก แบตเตอรี่ เหรียญ) เวลาที่กลืน กลืนน้ำลายไม่ได้ หายใจเสียงหวีด | Complete Airway Obstruction / Stridor / Drooling, Button Battery / Sharp Object Ingestion, Esophageal Perforation |
+| `ear_pain` | **ปวดหู** | Ear pain / Otalgia | ข้าง ปวดบวมหลังใบหู น้ำ/เลือด/หนองไหล เวียนศีรษะ ปากเบี้ยว สิ่งแปลกปลอม/แมลงเข้าหู ไข้สูง | Acute Mastoiditis, Necrotizing (Malignant) Otitis Externa, Basilar Skull Fracture / CSF Otorrhea, Retained Battery |
+| `eye_pain` | **ปวดตา / เจ็บตา** | Eye pain / Ocular pain | สารเคมีเข้าตา อุบัติเหตุทิ่มแทง เศษเหล็ก/คอนแทคเลนส์ แสงสีรุ้ง คลื่นไส้อาเจียน ตาแดง/หนองหลังผ่าตัด *(มีไฟล์แผน `plan_eye_pain.md` แล้ว)* | Chemical Burn, Open Globe / IOFB, Acute Angle-Closure Glaucoma, Endophthalmitis, Orbital Cellulitis, Corneal Ulcer, HZO |
+| `blurred_vision` | **ตาเบลอ / มองไม่เห็น / มองไม่ชัด** | Blurred vision / Vision loss | ข้างที่เป็น ทันทีทันใด vs ค่อยเป็น เห็นม่านบัง/จุดดำลอย/แสงวาบ ภาพซ้อน ปวดขมับ/กรามเวลาเคี้ยว อาการทางสมอง | CRAO / Retinal Detachment, Giant Cell Arteritis (GCA), Acute Angle-Closure Glaucoma, Stroke / Pituitary Apoplexy |
 
 ---
 
@@ -199,11 +222,11 @@
 
 1. **เมื่อแพทย์ต้องการแก้ไขเกณฑ์ Red Flag ของโมดูลเดิม:**  
    ให้ค้นหาตารางในข้อ 1 เพื่อดูรายการข้อความมาตรฐาน แล้วเข้าไปปรับแต่งเฉพาะในฟังก์ชัน `evaluateRedFlags()` ของไฟล์โมดูลนั้นๆ
-2. **เมื่อแพทย์ต้องการเริ่มสร้าง 8 โมดูลใหม่:**  
-   ให้อ้างอิงข้อกำหนดและชื่อตัวแปรจากตารางข้อ 3 แล้วปฏิบัติตามขั้นตอนใน [docs/CLINICIAN_CC_AUTHORING_GUIDE.md](file:///c:/Users/A1466/Desktop/Medical%20history%20taking%20assistant/docs/CLINICIAN_CC_AUTHORING_GUIDE.md) ทีละสเต็ป
+2. **เมื่อแพทย์ต้องการเริ่มพัฒนา 5 โมดูล Phase 12 ที่เหลือ:**  
+   ให้ปฏิบัติตามมาตรฐาน `SKILL_PLAN_CC` -> `SKILL_CODE_CC` และตรวจผ่าน `node scripts/verify_cc.js --cc <id>` ร่วมกับ [docs/CLINICIAN_CC_AUTHORING_GUIDE.md](file:///c:/Users/A1466/Desktop/Medical%20history%20taking%20assistant/docs/CLINICIAN_CC_AUTHORING_GUIDE.md)
 3. **การควบคุมคุณภาพไฟล์:**  
    ห้ามนำข้อความในเอกสารนี้ไปแปะซ้ำเป็นคอมเมนต์ยาวในไฟล์ `.js` เพื่อรักษาความยาวไฟล์ให้อยู่ในโควตาปลอดภัยเสมอ
 
 ---
 **เอกสารนี้เป็นกรรมสิทธิ์ของกลุ่มงานเวชศาสตร์ฉุกเฉิน โรงพยาบาลราชบุรี**  
-*อัปเดตล่าสุด: พฤศจิกายน 2026*
+*อัปเดตล่าสุด: 30 พฤศจิกายน 2026*

@@ -529,7 +529,6 @@ function buildDizzinessPositivesAndNegatives(p) {
     const otherTxt = (p.dizziness_trig_other_text || '').trim();
     trigList.push(otherTxt ? `อื่นๆ (${otherTxt})` : 'ปัจจัยกระตุ้นอื่นๆ');
   }
-  if (p.dizziness_trig_none) negatives.push('ไม่มีสิ่งกระตุ้นชัดเจน');
 
   // Group 2.1: Ear symptoms
   const earHasItem = !!(
@@ -555,20 +554,20 @@ function buildDizzinessPositivesAndNegatives(p) {
   if (p.dizziness_ear_none) {
     negatives.push('ไม่มีอาการทางหู (หูดับ / เสียงวิ้ง / ปวดแน่นหู)');
   } else if (earHasItem) {
-    if (!p.dizziness_ear_hearing_loss) negatives.push('การได้ยินลดลง / หูดับ');
-    if (!p.dizziness_ear_tinnitus) negatives.push('เสียงวิ้งในหู');
-    if (!p.dizziness_ear_fullness_pain) negatives.push('ปวด / แน่นหู');
+    if (!p.dizziness_ear_hearing_loss) negatives.push('ไม่มีการได้ยินลดลง / หูดับ');
+    if (!p.dizziness_ear_tinnitus) negatives.push('ไม่มีเสียงวิ้งในหู');
+    if (!p.dizziness_ear_fullness_pain) negatives.push('ไม่มีปวดหรือแน่นหู');
   }
 
   // Group 2.2: Neurological symptoms
   const neuroItems = [
-    { key: 'dizziness_rf_weakness_numb', label: 'แขนขาอ่อนแรง / ชาครึ่งซีก' },
-    { key: 'dizziness_rf_facial_speech', label: 'ปากเบี้ยว / พูดไม่ชัด / ลิ้นแข็ง' },
-    { key: 'dizziness_rf_diplopia_vision', label: 'เห็นภาพซ้อน / ตามัว' },
-    { key: 'dizziness_rf_ataxia_walk', label: 'เดินเซมาก / ทรงตัวไม่ได้' },
-    { key: 'dizziness_rf_dysphagia', label: 'กลืนลำบาก / สำลัก' },
-    { key: 'dizziness_rf_headache', label: 'ปวดศีรษะรุนแรงฉับพลัน' },
-    { key: 'dizziness_has_photophobia_migraine', label: 'ปวดศีรษะตึ้บๆ แพ้แสงหรือเสียง' }
+    { key: 'dizziness_rf_weakness_numb', label: 'แขนขาอ่อนแรง / ชาครึ่งซีก', negLabel: 'ไม่มีแขนขาอ่อนแรง / ชาครึ่งซีก' },
+    { key: 'dizziness_rf_facial_speech', label: 'ปากเบี้ยว / พูดไม่ชัด / ลิ้นแข็ง', negLabel: 'ไม่มีปากเบี้ยว / พูดไม่ชัด / ลิ้นแข็ง' },
+    { key: 'dizziness_rf_diplopia_vision', label: 'เห็นภาพซ้อน / ตามัว', negLabel: 'ไม่เห็นภาพซ้อน / ตามัว' },
+    { key: 'dizziness_rf_ataxia_walk', label: 'เดินเซมาก / ทรงตัวไม่ได้', negLabel: 'ไม่เดินเซ / ทรงตัวได้ปกติ' },
+    { key: 'dizziness_rf_dysphagia', label: 'กลืนลำบาก / สำลัก', negLabel: 'ไม่มีกลืนลำบาก / สำลัก' },
+    { key: 'dizziness_rf_headache', label: 'ปวดศีรษะรุนแรงฉับพลัน', negLabel: 'ไม่มีปวดศีรษะรุนแรงฉับพลัน' },
+    { key: 'dizziness_has_photophobia_migraine', label: 'ปวดศีรษะตึ้บๆ แพ้แสงหรือเสียง', negLabel: 'ไม่มีปวดศีรษะตึ้บๆ แพ้แสงหรือเสียง' }
   ];
   const neuroHasItem = neuroItems.some(it => !!p[it.key]);
   for (const it of neuroItems) {
@@ -578,14 +577,14 @@ function buildDizzinessPositivesAndNegatives(p) {
     negatives.push('ไม่มีอาการเตือนทางระบบประสาท (อ่อนแรง / พูดไม่ชัด / เห็นภาพซ้อน / เดินเซ)');
   } else if (neuroHasItem) {
     for (const it of neuroItems) {
-      if (!p[it.key]) negatives.push(it.label);
+      if (!p[it.key]) negatives.push(it.negLabel);
     }
   }
 
   // Group 3.1: Hemodynamic / Cardiac
   const hemoItems = [
-    { key: 'dizziness_rf_syncope', label: 'มีอาการวูบ / หมดสติร่วมด้วย' },
-    { key: 'dizziness_rf_chestpain_palp', label: 'เจ็บแน่นหน้าอก / ใจสั่น' }
+    { key: 'dizziness_rf_syncope', label: 'มีอาการวูบ / หมดสติร่วมด้วย', negLabel: 'ไม่มีอาการวูบ / หมดสติร่วมด้วย' },
+    { key: 'dizziness_rf_chestpain_palp', label: 'เจ็บแน่นหน้าอก / ใจสั่น', negLabel: 'ไม่มีเจ็บแน่นหน้าอก / ใจสั่น' }
   ];
   const hemoHasItem = hemoItems.some(it => !!p[it.key]);
   for (const it of hemoItems) {
@@ -595,7 +594,7 @@ function buildDizzinessPositivesAndNegatives(p) {
     negatives.push('ไม่มีอาการวูบหมดสติ เจ็บหน้าอก หรือใจสั่น');
   } else if (hemoHasItem) {
     for (const it of hemoItems) {
-      if (!p[it.key]) negatives.push(it.label);
+      if (!p[it.key]) negatives.push(it.negLabel);
     }
   }
 
@@ -623,15 +622,19 @@ function buildDizzinessPositivesAndNegatives(p) {
     positives.push(parts.join(' '));
   }
   if (p.dizziness_gi_none) {
-    negatives.push('ไม่มีอาการทางเดินอาหารและไม่มีไข้ (มีไข้ / อาเจียนเป็นเลือด / คลื่นไส้อาเจียน / ถ่ายเหลว)');
+    negatives.push('ไม่มีไข้ ไม่มีคลื่นไส้อาเจียน ปวดท้อง ถ่ายเหลว หรือเลือดออกทางเดินอาหาร');
   } else if (giHasItem) {
-    if (!p.dizziness_has_fever) negatives.push('มีไข้');
-    if (!p.dizziness_rf_gi_bleed) negatives.push('อาเจียนเป็นเลือด / ถ่ายดำ');
-    if (!p.dizziness_has_nausea_vomit) negatives.push('คลื่นไส้ / อาเจียน');
-    if (!p.dizziness_has_abdcramps_diarrhea) negatives.push('ปวดท้อง / ถ่ายเหลว');
+    if (!p.dizziness_has_fever) negatives.push('ไม่มีไข้');
+    if (!p.dizziness_rf_gi_bleed) negatives.push('ไม่มีอาเจียนเป็นเลือด / ถ่ายดำ');
+    if (!p.dizziness_has_nausea_vomit) negatives.push('ไม่มีคลื่นไส้ / อาเจียน');
+    if (!p.dizziness_has_abdcramps_diarrhea) negatives.push('ไม่มีปวดท้อง / ถ่ายเหลว');
   }
 
-  return { trigList, positives, negatives };
+  return {
+    trigList,
+    positives: Array.from(new Set(positives)),
+    negatives: Array.from(new Set(negatives))
+  };
 }
 
 function updateDizzinessOutputs(p) {
@@ -660,8 +663,10 @@ function updateDizzinessOutputs(p) {
   const senseText = senseMap[p.dizzinessSensation] || '';
   const epText = epMap[p.dizzinessEpisodeDuration] || '';
 
+  const extraFree = (p.dizziness_other_free || p.otherSymptomsFree || '').trim();
   const { trigList, positives, negatives } = buildDizzinessPositivesAndNegatives(p);
-  const posList = positives.length > 0 ? positives : ['ผู้ป่วยไม่ได้ระบุอาการร่วมเพิ่มเติม'];
+  const posWithExtra = (extraFree && !positives.includes(extraFree)) ? [...positives, extraFree] : positives;
+  const posList = posWithExtra.length > 0 ? posWithExtra : ['ผู้ป่วยไม่ได้ระบุอาการร่วมเพิ่มเติม'];
   const negList = negatives.length > 0 ? negatives : ['ผู้ป่วยไม่ได้ระบุคำตอบยืนยันในหมวดอาการร่วม'];
   p.pertinentPositives = posList;
   p.pertinentNegatives = negList;
@@ -702,21 +707,17 @@ function updateDizzinessOutputs(p) {
   const hospLabel = hospLabelMap[hospStatus] || 'ไม่ได้ระบุ';
   const docNotes = p.doctor_notes || {};
 
-  const extraFree = (p.dizziness_other_free || p.otherSymptomsFree || '').trim();
-  const extraLine = extraFree ? `\n• ข้อมูลเพิ่มเติม: ${extraFree}` : '';
   const ageText = (p.age !== null && p.age !== undefined && p.age !== '') ? `${p.age} ปี` : 'ไม่ระบุอายุ';
-  const ccTitle = p.chief_complaint_title || 'เวียนศีรษะ / บ้านหมุน (Dizziness / Vertigo)';
 
   const rapid =
     `[Chief Complaint (CC)]\n` +
-    `• อาการสำคัญ: ${ccTitle}\n` +
-    `• ข้อมูลผู้ป่วย: ${p.name || 'ไม่ได้ระบุ'} (${p.gender || 'ไม่ระบุเพศ'}, ${ageText})\n\n` +
+    `เวียนศีรษะ / บ้านหมุน (${durValText ? `เป็นมา ${durValText}` : 'ไม่ระบุระยะเวลา'})\n\n` +
     `[History of Present Illness (HPI)]\n` +
     `• ระยะเวลาและการเริ่ม: ${durationSummary}\n` +
     `• ลักษณะอาการเวียน: ${charSummary}\n` +
     `• สิ่งกระตุ้น: ${trigText}\n` +
-    `• Pertinent Positives: ${posList.join(', ')}\n` +
-    `• Pertinent Negatives: ${negList.join(', ')}${extraLine}\n\n` +
+    `• Pertinent Positives:\n${posList.map(x => `  - ${x}`).join('\n')}\n` +
+    `• Pertinent Negatives:\n${negList.map(x => `  - ${x}`).join('\n')}\n\n` +
     `[Emergency Risk Assessment (Red Flags)]\n` +
     `${redFlags.length > 0
       ? `🚩 RED FLAGS DETECTED:\n${redFlags.map(f => `  * ${f.textTh}`).join('\n')}`
@@ -737,7 +738,6 @@ function updateDizzinessOutputs(p) {
     `มาด้วยอาการสำคัญ เวียนศีรษะ / บ้านหมุน ระยะเวลาและรูปแบบการเริ่ม: ${durationSummary} ` +
     `ลักษณะอาการเวียน: ${charSummary} ปัจจัยกระตุ้น: ${trigText} ` +
     `อาการร่วมที่ตรวจพบ: ${posList.join(', ')} อาการที่ปฏิเสธ/ไม่พบ: ${negList.join(', ')}` +
-    (extraFree ? ` ข้อมูลเพิ่มเติม: ${extraFree}` : '') +
     ` ประวัติสุขภาพ [${hospLabel}]: โรคประจำตัว ${pmhSummary} ยาประจำ ${medsSummary} แพ้ยา ${allergySummary}` +
     (redFlags.length > 0 ? `\n[แจ้งเตือนความเสี่ยงสูง]: ${redFlags.map(f => f.textTh).join('; ')}` : '');
 

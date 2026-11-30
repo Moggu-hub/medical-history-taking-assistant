@@ -21,11 +21,12 @@
                                            | ห้ามแตะข้ามแดน (Boundary Guard)
                                            v
 +---------------------------------------------------------------------------------------+
-| 🔴 DANGER ZONE: โซนระบบหลัก (ห้ามแพทย์แก้ไขเด็ดขาด — หน้าที่ของ Core Dev เท่านั้น)       |
+| 🔴 DANGER ZONE: โซนระบบหลัก (ห้ามแพทย์แก้ไขเด็ดขาด — Core System Freeze 100%)          |
 |   1. core_engine.js                -> ตัวจัดการ State, Event Loop, URL Router,         |
-|                                       QR Decode, LocalStorage, Gemini Client API      |
-|   2. scripts/audit.js              -> เครื่องมือตรวจสอบคุณภาพเชิงระบบ (Read-Only)      |
-|   3. tests/core_guard_test.js      -> ชุดทดสอบอัตโนมัติ 4 มิติ                        |
+|                                       QR Decode, LocalStorage / Sync                    |
+|   2. ai_consultant_core.js         -> 1-Click AI Consultant, Admin Workbench & Proxy    |
+|   3. scripts/audit.js, verify_cc.js-> เครื่องมือตรวจสอบคุณภาพเชิงระบบ (Read-Only)      |
+|   4. tests/core_guard_test.js      -> ชุดทดสอบอัตโนมัติ 4 มิติ                        |
 +---------------------------------------------------------------------------------------+
 ```
 
@@ -475,20 +476,24 @@ registerCcModule({
 
 ## 5. การทดสอบและประเมินผล (Self-Verification)
 
-หลังจากสร้างเสร็จ แพทย์สามารถทดสอบระบบด้วยตัวเองผ่าน PowerShell หรือ Terminal ด้วย 2 คำสั่ง:
+หลังจากสร้างเสร็จ แพทย์หรือผู้พัฒนาสามารถทดสอบระบบด้วยตัวเองผ่าน PowerShell หรือ Terminal ด้วยคำสั่ง:
 
 ```powershell
-# 1. ทดสอบว่าฟอร์ม การบันทึก และเคสจำลองผ่านเกณฑ์ทางการแพทย์ครบ 4 มิติหรือไม่
+# 1. ทดสอบโมดูลใหม่รายตัวแบบครบ 27 จุด
+node scripts/verify_cc.js --cc <cc_id>
+
+# 2. ทดสอบว่าฟอร์ม การบันทึก และเคสจำลองผ่านเกณฑ์ทางการแพทย์ครบ 4 มิติ (ทุกโมดูล)
 node tests/core_guard_test.js
 
-# 2. ตรวจสอบความสะอาดของโค้ด ขนาดไฟล์ และความปลอดภัย
+# 3. ตรวจสอบความสะอาดของโค้ด ขนาดไฟล์ Core Freeze และความปลอดภัย
 node scripts/audit.js
 ```
 
 ### เกณฑ์การตัดสินผล (Target):
+- ✅ **CC Verifier:** ต้องขึ้น `VERIFICATION GATE PASSED 100% (PASS: 27 | FAIL: 0)`
 - ✅ **Core Guard TDD:** ต้องขึ้น `🎉 ALL 4 MANDATORY CORE GUARD TDD DIMENSIONS PASSED (0 FAILURES)!`
-- ✅ **Code Auditor:** ต้องขึ้น `PASS 7 | WARN 0 | FAIL 0`
-- 📏 **ขนาดไฟล์:** ไฟล์โมดูลใหม่ใน `cc_modules/` ต้องมีความยาว **ไม่เกิน 2,000 บรรทัด**
+- ✅ **Code Auditor:** ต้องขึ้น `PASS 9 | WARN 0 | FAIL 0`
+- 📏 **ขนาดไฟล์:** ไฟล์โมดูลใหม่ใน `cc_modules/` ต้องมีความยาว **ไม่เกิน 2,000 บรรทัด** (และ `clinical_knowledge_core.js <= 1,000`, `index.html <= 2,000`)
 
 ---
 **คู่มือนี้จัดทำขึ้นสำหรับบุคลากรทางการแพทย์ โรงพยาบาลราชบุรี**  

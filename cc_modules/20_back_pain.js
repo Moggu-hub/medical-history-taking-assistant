@@ -155,6 +155,17 @@ function toggleBackpainRadiationSub(isVisible) {
   el.classList.toggle('hidden', !isVisible);
   if (!isVisible) {
     el.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+    toggleBackpainRadOther(false);
+  }
+}
+
+function toggleBackpainRadOther(isVisible) {
+  const el = getBackpainEl('backpainRadOtherWrap');
+  if (!el) return;
+  el.classList.toggle('hidden', !isVisible);
+  if (!isVisible) {
+    const input = getBackpainEl('backpainRadOtherText');
+    if (input) input.value = '';
   }
 }
 
@@ -271,7 +282,7 @@ function evaluateBackpainRedFlags(patient) {
 
   // 1. Aortic Dissection with Acute Lower Limb Ischemia (ESI 1)
   const isTearing = charTypes.includes('tearing_ripping');
-  const isRadThoracoAbdomen = radLocs.includes('rad_abdomen_chest');
+  const isRadThoracoAbdomen = radLocs.includes('rad_abdomen') || radLocs.includes('rad_chest') || radLocs.includes('rad_abdomen_chest');
   const hasPulsatileMass = warnSigns.includes('pulsatile_abd_mass');
   const hasSyncope = warnSigns.includes('syncope_hypotension');
   const isHypotensive = (sbp && sbp < 90) || (shockIndex >= 0.9);
@@ -418,8 +429,11 @@ const BACKPAIN_CHAR_MAP = {
 const BACKPAIN_RAD_MAP = {
   rad_leg_below_knee: 'ร้าวลงขา/น่อง ต่ำกว่าเข่า',
   rad_buttock_thigh: 'ร้าวลงสะโพก/ต้นขา',
+  rad_abdomen: 'ร้าวทะลุหน้าท้อง',
+  rad_chest: 'ร้าวทะลุหน้าอก',
   rad_abdomen_chest: 'ร้าวทะลุหน้าอก/หน้าท้อง',
-  rad_groin: 'ร้าวลงขาหนีบ/อัณฑะ'
+  rad_groin: 'ร้าวลงขาหนีบ/อัณฑะ',
+  rad_other: 'อื่นๆ'
 };
 
 const BACKPAIN_BEHAVIOR_MAP = {
@@ -503,7 +517,12 @@ function formatBackpainRadiation(patient) {
   if (patient.backpainRadMaster === 'none') return 'ปวดเฉพาะที่หลัง ไม่ร้าวไปไหน';
   const rads = Array.isArray(patient.backpainRadLoc) ? patient.backpainRadLoc : [];
   if (rads.length === 0) return 'มีปวดร้าว (ไม่ได้ระบุตำแหน่ง)';
-  return `ปวดร้าวไปยัง ${rads.map(r => BACKPAIN_RAD_MAP[r] || r).join(', ')}`;
+  const parts = rads.filter(r => r !== 'rad_other').map(r => BACKPAIN_RAD_MAP[r] || r);
+  if (rads.includes('rad_other')) {
+    const otherTxt = String(patient.backpainRadOtherText || '').trim();
+    parts.push(otherTxt ? `อื่นๆ (${otherTxt})` : 'อื่นๆ');
+  }
+  return `ปวดร้าวไปยัง ${parts.join(', ')}`;
 }
 
 function formatBackpainBehavior(patient) {
@@ -556,13 +575,7 @@ function renderBackpainRapidHpi(patient) {
     posList.push(patient.otherSymptomsFree);
   }
 
-  // Confirmed negatives only (Zero Default Bias)
-  if (patient.backpainRadMaster === 'none') {
-    negList.push('ปฏิเสธอาการปวดร้าวไปยังบริเวณอื่น');
-  }
-  if (patient.backpainBehaviorNone) {
-    negList.push('ปฏิเสธอาการปวดมากขึ้นเมื่อไอจามเบ่ง ปวดมากตอนกลางคืนนอนพักไม่ทุเลา และปวดมากตามท่าทาง/เคลื่อนไหว');
-  }
+  // Confirmed negatives only (Zero Default Bias; avoid duplicating top HPI lines)
   if (patient.backpainWarnNone) {
     negList.push('ปฏิเสธชาก้น/หว่างขา ขาอ่อนแรง ปลายเท้าตก ปวด/ชาขาเฉียบพลัน กลั้นขับถ่ายไม่ได้ ปัสสาวะขัด ไข้หนาวสั่น หน้ามืดวูบ ก้อนเต้นในท้อง และน้ำหนักลดฮวบ');
   } else if (warnSigns.length > 0) {
@@ -745,6 +758,7 @@ function updateBackpainOutputs(rec) {
       pain_characteristics: Array.isArray(rec.backpainChar) ? rec.backpainChar : [],
       radiation_master: rec.backpainRadMaster || null,
       radiation: Array.isArray(rec.backpainRadLoc) ? rec.backpainRadLoc : [],
+      radiation_other_text: rec.backpainRadOtherText || '',
       behavior: Array.isArray(rec.backpainBehavior) ? rec.backpainBehavior : [],
       pain_score: rec.painScore !== null && rec.painScore !== undefined ? rec.painScore : null,
       warning_signs: Array.isArray(rec.backpainWarningSigns) ? rec.backpainWarningSigns : [],
@@ -806,9 +820,16 @@ const BACKPAIN_RAD_SUB_HTML = `<div id="backpainRadiationSub" class="hidden bg-s
   ${renderBackpainGrid('grid-cols-1 sm:grid-cols-2', [
     { name: 'backpainRadLoc', value: 'rad_leg_below_knee', title: ['ร้าวลงขา / น่อง', 'ต่ำกว่าเข่า'] },
     { name: 'backpainRadLoc', value: 'rad_buttock_thigh', title: ['ร้าวลงสะโพก', '/ ต้นขา'] },
-    { name: 'backpainRadLoc', value: 'rad_abdomen_chest', title: ['ร้าวทะลุหน้าอก', 'หรือหน้าท้อง'] },
-    { name: 'backpainRadLoc', value: 'rad_groin', title: ['ร้าวลงขาหนีบ', '/ อัณฑะ'] }
+    { name: 'backpainRadLoc', value: 'rad_abdomen', title: ['ร้าวไปหน้าท้อง /', 'ทะลุหน้าท้อง'] },
+    { name: 'backpainRadLoc', value: 'rad_chest', title: ['ร้าวทะลุหน้าอก'] },
+    { name: 'backpainRadLoc', value: 'rad_groin', title: ['ร้าวลงขาหนีบ', '/ อัณฑะ'] },
+    { id: 'backpainRadOtherCb', name: 'backpainRadLoc', value: 'rad_other', title: ['อื่นๆ', '(ระบุตำแหน่ง)'], onchange: 'toggleBackpainRadOther(this.checked)' }
   ], { compact: true })}
+  <div id="backpainRadOtherWrap" class="hidden bg-white border border-slate-200 rounded-xl p-3 space-y-1.5">
+    <label class="block text-xs font-semibold text-slate-700">ระบุบริเวณที่ปวดร้าวเพิ่มเติม:</label>
+    <input type="text" id="backpainRadOtherText" placeholder="เช่น ร้าวขึ้นสะบักซ้าย, ร้าวไปบริเวณหัวหน่าว..."
+      class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-medical-500 focus:bg-white">
+  </div>
 </div>`;
 
 const BACKPAIN_BEHAVIOR_POSTURE_SUB_HTML = `<div id="backpainBehaviorPostureSub" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 mt-3 space-y-2.5">
@@ -903,6 +924,7 @@ const backpainModule = {
     'lumbarSideGroup',
     'sacrumSideGroup',
     'backpainRadiationSub',
+    'backpainRadOtherWrap',
     'backpainBehaviorPostureSub',
     'backpainWarningNeuroSub',
     'backpainWarningExcretorySub',
@@ -911,6 +933,7 @@ const backpainModule = {
   ],
   inputIdsToClear: [
     'backpainDurationVal',
+    'backpainRadOtherText',
     'backpainTraumaOtherText',
     'backpain_other_free'
   ],
@@ -1175,6 +1198,9 @@ const backpainModule = {
     const backpainOnsetMode = queryBackpainOne('input[name="backpainOnsetMode"]:checked')?.value || '';
     const backpainRadMaster = queryBackpainOne('input[name="backpainRadMaster"]:checked')?.value || '';
     const backpainRadLoc = backpainRadMaster === 'yes' ? getCheckedVals('backpainRadLoc') : [];
+    const backpainRadOtherText = (backpainRadMaster === 'yes' && backpainRadLoc.includes('rad_other'))
+      ? (getBackpainEl('backpainRadOtherText')?.value?.trim() || '')
+      : '';
 
     const backpainChar = getCheckedVals('backpainChar');
     const backpainBehaviorPostureParent = !!getBackpainEl('backpainBehaviorPostureParent')?.checked;
@@ -1230,6 +1256,7 @@ const backpainModule = {
       backpainOnsetMode,
       backpainRadMaster,
       backpainRadLoc,
+      backpainRadOtherText,
       backpainChar,
       backpainBehavior,
       backpainBehaviorPostureParent,
@@ -1290,7 +1317,20 @@ const backpainModule = {
       if (r) r.checked = true;
     }
     toggleBackpainRadiationSub(patient.backpainRadMaster === 'yes');
-    setCheckedArr('backpainRadLoc', patient.backpainRadLoc);
+    const rawRadLocs = Array.isArray(patient.backpainRadLoc) ? patient.backpainRadLoc : [];
+    const hydratedRadLocs = [];
+    rawRadLocs.forEach(r => {
+      if (r === 'rad_abdomen_chest') {
+        if (!hydratedRadLocs.includes('rad_abdomen')) hydratedRadLocs.push('rad_abdomen');
+        if (!hydratedRadLocs.includes('rad_chest')) hydratedRadLocs.push('rad_chest');
+      } else if (!hydratedRadLocs.includes(r)) {
+        hydratedRadLocs.push(r);
+      }
+    });
+    setCheckedArr('backpainRadLoc', hydratedRadLocs);
+    const hasOtherRad = hydratedRadLocs.includes('rad_other');
+    toggleBackpainRadOther(hasOtherRad);
+    setVal('backpainRadOtherText', hasOtherRad ? (patient.backpainRadOtherText || '') : '');
 
     setCheckedArr('backpainChar', patient.backpainChar);
     const postureKeys = ['worse_flexion_sitting', 'worse_extension_standing_walking', 'worse_movement'];
@@ -1476,7 +1516,8 @@ const backpainModule = {
       backpainLocFlankSide: ['left'],
       backpainOnsetMode: 'sudden_severe',
       backpainRadMaster: 'yes',
-      backpainRadLoc: ['rad_abdomen_chest'],
+      backpainRadLoc: ['rad_abdomen'],
+      backpainRadOtherText: '',
       backpainChar: ['tearing_ripping'],
       backpainBehavior: [],
       backpainBehaviorNone: true,
@@ -1597,6 +1638,7 @@ if (typeof window !== 'undefined') {
   window.toggleBackpainSideGroup = toggleBackpainSideGroup;
   window.toggleBackpainRadiationSub = toggleBackpainRadiationSub;
   window.toggleBackpainRadiation = toggleBackpainRadiationSub;
+  window.toggleBackpainRadOther = toggleBackpainRadOther;
   window.toggleBackpainPostureGroup = toggleBackpainPostureGroup;
   window.toggleBackpainWarningGroup = toggleBackpainWarningGroup;
   window.toggleBackpainTraumaSub = toggleBackpainTraumaSub;

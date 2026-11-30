@@ -158,6 +158,28 @@ for (const mod of modsToInspect) {
     pass(`โมดูล '${mod.id}' (${mod.titleTh}) เปิดใช้งาน active: true ใน clinical_knowledge_core.js เรียบร้อย`);
   }
 
+  if (regEntry && regEntry.isPediatric && typeof preSandbox.resolvePediatricAgeBracket === 'function') {
+    const maxAge = regEntry.maxAgeYears || 15;
+    const atMax = preSandbox.resolvePediatricAgeBracket(mod.id, maxAge, 'years');
+    const overMax = preSandbox.resolvePediatricAgeBracket(mod.id, maxAge + 1, 'years');
+    if (atMax?.status !== 'valid' || overMax?.status !== 'over_age') {
+      fail(`โมดูลเด็ก '${mod.id}': เกณฑ์อายุสูงสุด (${maxAge} ปี) ไม่รองรับ < หรือ = maxAgeYears (atMax=${atMax?.status}, overMax=${overMax?.status})`);
+    } else {
+      pass(`โมดูลเด็ก '${mod.id}': รองรับการกรอกข้อมูลที่อายุ <= ${maxAge} ปี (age=${maxAge} -> valid, age=${maxAge + 1} -> over_age) ถูกต้อง 100%`);
+    }
+    const brackets = Array.isArray(regEntry.ageBrackets) ? regEntry.ageBrackets : [];
+    if (brackets.length >= 2) {
+      const cutM = brackets[0].maxMonths;
+      const atCut = preSandbox.resolvePediatricAgeBracket(mod.id, cutM, 'months');
+      const overCut = preSandbox.resolvePediatricAgeBracket(mod.id, cutM + 1, 'months');
+      if (atCut?.bracket?.id !== brackets[0].id || overCut?.bracket?.id !== brackets[1].id) {
+        fail(`โมดูลเด็ก '${mod.id}': จุดตัดรอยต่อที่ ${cutM} เดือนไม่ถูกต้อง (at=${atCut?.bracket?.id} ควรเป็น '${brackets[0].id}', next=${overCut?.bracket?.id} ควรเป็น '${brackets[1].id}')`);
+      } else {
+        pass(`โมดูลเด็ก '${mod.id}': จุดตัดรอยต่อช่วงอายุ (≤ ${cutM} เดือน -> '${brackets[0].id}', > ${cutM} เดือน -> '${brackets[1].id}') ถูกต้อง 100%`);
+      }
+    }
+  }
+
   const requiredFnProps = ['collectIntake', 'hydrateForm', 'isRedFlag', 'evaluateRedFlags', 'updateOutputs'];
   const missingFns = requiredFnProps.filter(fn => typeof mod[fn] !== 'function');
   if (missingFns.length > 0) {
@@ -304,6 +326,23 @@ for (const mod of modsToInspect) {
       } else {
         fail(`โมดูล '${mod.id}': พบตัวเลือกคำตอบขาดระยะห่าง ml-3 จำนวน ${spacingViolations} จุด (C-AP1)`);
       }
+    }
+  }
+
+  // C-AP22: Pain radiation sub-panels must separate distinct body cavities (chest vs abdomen) and offer "อื่นๆ" escape hatch
+  if (/id=["'][^"']*RadiationSub["']/i.test(fHtml) || /name=["'][^"']*(?:RadLoc|PainRad)[^"']*["']/i.test(fHtml)) {
+    const radStartIdx = fHtml.search(/id=["'][^"']*RadiationSub["']|ระบุบริเวณที่ปวดร้าว|อาการปวดร้าว|ร้าวไปตำแหน่งอื่น/i);
+    const cardEndRel = radStartIdx >= 0 ? fHtml.slice(radStartIdx).search(/<!--\s*CARD/i) : -1;
+    const radSliceLen = cardEndRel > 0 ? Math.min(8000, cardEndRel) : 8000;
+    const radBlock = radStartIdx >= 0 ? fHtml.slice(radStartIdx, radStartIdx + radSliceLen) : '';
+    const radBundled = /หน้าอก[^<"]{0,35}หน้าท้อง|หน้าท้อง[^<"]{0,35}หน้าอก/.test(radBlock);
+    const radHasOther = /rad_other|ร้าวไปอื่นๆ|อื่นๆ/.test(radBlock);
+    if (radBundled) {
+      fail(`โมดูล '${mod.id}': ตัวเลือกปวดร้าวมัดรวมหน้าอกและหน้าท้องไว้ในข้อเดียวกัน (ควรแยกคนละข้อตาม C-AP22)`);
+    } else if (!radHasOther) {
+      fail(`โมดูล '${mod.id}': หมวดปวดร้าวขาดตัวเลือก "อื่นๆ" สำหรับระบุตำแหน่งเพิ่มเติม (C-AP22)`);
+    } else {
+      pass(`โมดูล '${mod.id}': หมวดปวดร้าวแยกตำแหน่งชัดเจนและมีตัวเลือก 'อื่นๆ' (C-AP22)`);
     }
   }
 }
@@ -478,6 +517,60 @@ for (const mod of modsToInspect) {
     } finally {
       preSandbox.document = prevDoc;
     }
+  }
+
+  // C-AP21: Pertinent Positives / Negatives must be multi-line sub-bullets, non-duplicated with top HPI, and unambiguously negated
+  const prevC21Doc = preSandbox.document;
+  const c21DomEls = {};
+  const makeC21El = () => ({
+    value: '', textContent: '', innerHTML: '',
+    classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } }
+  });
+  preSandbox.document = {
+    getElementById: id => (c21DomEls[id] || (c21DomEls[id] = makeC21El())),
+    querySelector: () => null,
+    querySelectorAll: () => []
+  };
+  try {
+    const cap21Violations = [];
+    for (const sp of seeds) {
+      if (c21DomEls.rapidTextView) c21DomEls.rapidTextView.value = '';
+      const spClone = JSON.parse(JSON.stringify(sp));
+      const spRes = mod.updateOutputs(spClone);
+      const spRapid = c21DomEls.rapidTextView?.value || spRes?.rapid || spClone.rapidHpi || '';
+      const hpiText = (spRapid.match(/\[History of Present Illness[\s\S]*?(?=\n\[|$)/) || [spRapid])[0];
+      if (/• Pertinent (?:Positives|Negatives):[^\n]*\S/.test(hpiText)) {
+        cap21Violations.push(`${sp.id}: Pertinent Positives/Negatives ไม่อยู่ในรูป bullet แยกบรรทัด`);
+      }
+      const topHpi = (hpiText.match(/^([\s\S]*?)(?=\n• Pertinent Positives:|$)/) || [''])[0];
+      const freeTxt = String(sp.otherSymptomsFree || '').trim();
+      for (const blockRe of [/• Pertinent Positives:\s*\n([\s\S]*?)(?=\n• Pertinent Negatives:|$)/, /• Pertinent Negatives:\s*\n([\s\S]*?)$/]) {
+        const m = hpiText.match(blockRe);
+        if (!m) continue;
+        const items = m[1].split('\n').map(l => l.replace(/^\s*[-*]\s*/, '').trim()).filter(Boolean);
+        for (const item of items) {
+          if (item.length >= 10 && !item.includes('ไม่ได้ระบุ') && item !== freeTxt && topHpi.includes(item)) {
+            cap21Violations.push(`${sp.id}: ข้อมูลซ้ำซ้อนกับส่วนต้น HPI ("${item.slice(0, 45)}")`);
+          }
+        }
+      }
+      const negBlock = hpiText.match(/• Pertinent Negatives:\s*\n([\s\S]*?)$/);
+      if (negBlock) {
+        const negItems = negBlock[1].split('\n').map(l => l.replace(/^\s*[-*]\s*/, '').trim()).filter(Boolean);
+        for (const nItem of negItems) {
+          if (!nItem.includes('ไม่ได้ระบุ') && /^(?:มี|แขนขาอ่อนแรง|กลืนลำบาก|ปวด|อาเจียน|ถ่าย|เสียงวิ้ง|การได้ยินลดลง)/.test(nItem) && !/(?:ไม่|ปฏิเสธ|ปกติ)/.test(nItem)) {
+            cap21Violations.push(`${sp.id}: ข้อความปฏิเสธขาดคำปฏิเสธชัดเจน ("${nItem.slice(0, 45)}")`);
+          }
+        }
+      }
+    }
+    if (cap21Violations.length > 0) {
+      fail(`โมดูล '${mod.id}': รายงานแพทย์ละเมิดมาตรฐานความสะอาด/bullet/การปฏิเสธ (${cap21Violations.slice(0, 3).join('; ')}) (C-AP21)`);
+    } else {
+      pass(`โมดูล '${mod.id}': รายงานแพทย์จัด bullet แยกบรรทัด ไม่มีข้อความซ้ำซ้อน HPI และปฏิเสธชัดเจน (C-AP21)`);
+    }
+  } finally {
+    preSandbox.document = prevC21Doc;
   }
 }
 

@@ -524,8 +524,7 @@ function updatePsychiatricOutputs(rec) {
   const posList = [];
   const negList = [];
 
-  behaviorSummaryList.forEach(txt => posList.push(txt));
-  harmSummaryList.forEach(txt => posList.push(txt));
+  // Current behaviors & active harm threats are rendered in top HPI lines
   hallucinations.forEach(k => { if (PSYCH_HALLUCINATION_MAP[k]) posList.push(PSYCH_HALLUCINATION_MAP[k]); });
   delusions.forEach(k => { if (PSYCH_DELUSION_MAP[k]) posList.push(PSYCH_DELUSION_MAP[k]); });
   moodSigns.forEach(k => { if (PSYCH_MOOD_MAP[k]) posList.push(PSYCH_MOOD_MAP[k]); });
@@ -542,13 +541,8 @@ function updatePsychiatricOutputs(rec) {
   }
   if (rec.otherSymptomsFree) posList.push(rec.otherSymptomsFree);
 
-  // Negatives (Zero Default Bias: strictly explicit confirmations)
-  if (behaviors.includes('no_behavior') && behaviorsPos.length === 0) {
-    negList.push(PSYCH_BEHAVIOR_MAP.no_behavior);
-  }
-  if (harmRisks.includes('no_harm_threat') && harmPos.length === 0) {
-    negList.push('ไม่มีอาวุธและปฏิเสธความคิดทำร้ายตนเองหรือผู้อื่น');
-  } else if (harmPos.length > 0) {
+  // Negatives (Zero Default Bias: strictly explicit confirmations; avoid duplicating top HPI lines)
+  if (harmPos.length > 0) {
     if (!harmPos.includes('weapon_possession')) negList.push('ไม่มีอาวุธในครอบครอง');
     if (!harmPos.includes('physical_assault_others')) negList.push('ไม่มีประวัติทำร้ายร่างกายผู้อื่นในครั้งนี้');
   }

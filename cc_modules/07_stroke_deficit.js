@@ -57,6 +57,7 @@ function makeStrokeSeed(ov) {
     status: 'waiting', hospRecordStatus: 'complete', drugAllergy: 'ปฏิเสธ',
     strokeExactDate: '', strokeExactTime: '', strokeLsnDate: '', strokeLsnTime: '',
     strokeDiscoveryDate: '', strokeDiscoveryTime: '', strokeTransientVal: null, strokeTransientUnit: 'minutes',
+    strokeSceneContext: [], strokeSceneDetail: '',
     stroke_weakness_hemi: false, strokeHemiSide: 'none', stroke_weakness_arm_only: false, strokeArmSide: 'none',
     stroke_weakness_leg_only: false, strokeLegSide: 'none', stroke_weakness_both_legs: false, strokeWeaknessSeverity: '',
     stroke_numbness_hemi: false, strokeNumbnessLocs: [], strokeNumbnessSide: 'none',
@@ -95,6 +96,12 @@ const STROKE_LABELS = {
     none: ''
   },
   numbLoc: { face: 'ใบหน้า/รอบริมฝีปาก', arm: 'แขน/มือ', leg: 'ขา/เท้า', hemi: 'ซีกใดซีกหนึ่งของร่างกาย' },
+  scene: {
+    found_woke_up_bed: 'ตื่นมาพบอาการบนเตียงนอน',
+    found_collapsed_bathroom: 'พบทรุดล้มในห้องน้ำ',
+    found_during_activity: 'เกิดขณะทำกิจวัตร/ทำงาน/เดิน',
+    found_unwitnessed_floor: 'พบล้มอยู่บนพื้น (ไม่มีผู้เห็นเหตุการณ์)'
+  },
   hospStatus: {
     complete: 'มีประวัติกับ รพ.ราชบุรี ครบถ้วน (ดึงข้อมูลเดิมจากระบบ)',
     ratchaburi: 'มีประวัติกับ รพ.ราชบุรี ครบถ้วน (ดึงข้อมูลเดิมจากระบบ)',
@@ -481,6 +488,13 @@ function updateStrokeOutputs(patient) {
   const ageStr = (patient.age && patient.age !== 'ไม่ระบุ') ? `${patient.age} ปี` : 'ไม่ระบุ';
   const genderPart = (patient.gender && patient.gender !== 'ไม่ระบุ') ? ` เพศ ${patient.gender}` : '';
 
+  const sceneKeys = Array.isArray(patient.strokeSceneContext) ? patient.strokeSceneContext : [];
+  const sceneDetail = (patient.strokeSceneDetail || '').trim();
+  const sceneParts = sceneKeys.map(k => STROKE_LABELS.scene[k] || k);
+  if (sceneDetail) sceneParts.push(sceneDetail);
+  const sceneStr = sceneParts.join(', ');
+  const sceneLine = sceneStr ? `\n• เหตุการณ์/สถานที่ที่พบ: ${sceneStr}` : '';
+
   const defaultRapid =
 `[Chief Complaint (CC)]
 ปากเบี้ยว อ่อนแรง ชา ข้างใดข้างหนึ่ง พูดไม่ชัด เป็นมา ${durationText}
@@ -488,7 +502,7 @@ function updateStrokeOutputs(patient) {
 [History of Present Illness (HPI)]
 • ระยะเวลาและกรอบเวลา (Time Window): ${durationText}${timeWindowBadge}
 • การเริ่มต้นและเวลาปกติครั้งสุดท้าย (LSN): ${onsetContextMap[patient.strokeOnsetContext] || 'ไม่ได้ระบุ'}
-• การดำเนินของอาการ: ${STROKE_LABELS.progression[patient.strokeProgression] || 'ไม่ได้ระบุ'}
+• การดำเนินของอาการ: ${STROKE_LABELS.progression[patient.strokeProgression] || 'ไม่ได้ระบุ'}${sceneLine}
 
 • Pertinent Positives:
 ${patient.pertinentPositives.map(p => `  - ${p}`).join('\n')}
@@ -521,7 +535,7 @@ ${rfs.length > 0
 
   const defaultNarrative =
 `ผู้ป่วย [${patient.name || 'ไม่ระบุชื่อ'}] อายุ ${ageStr}${genderPart} มารับการตรวจที่ห้องฉุกเฉิน รพ.ราชบุรี ด้วยอาการปากเบี้ยว อ่อนแรง ชา ข้างใดข้างหนึ่ง พูดไม่ชัด มา ${durationText}
-รายละเอียดเวลาที่เริ่มมีอาการ: ${onsetContextMap[patient.strokeOnsetContext] || 'ไม่ได้ระบุ'} ลักษณะการดำเนินโรค: ${STROKE_LABELS.progression[patient.strokeProgression] || 'ไม่ได้ระบุ'}
+รายละเอียดเวลาที่เริ่มมีอาการ: ${onsetContextMap[patient.strokeOnsetContext] || 'ไม่ได้ระบุ'} ลักษณะการดำเนินโรค: ${STROKE_LABELS.progression[patient.strokeProgression] || 'ไม่ได้ระบุ'}${sceneStr ? ` เหตุการณ์/สถานที่ที่พบ: ${sceneStr}` : ''}
 
 อาการร่วมและการซักประวัติตามระบบประสาท: ${patient.pertinentPositives.join(', ')}
 อาการสำคัญที่ปฏิเสธ: ${patient.pertinentNegatives.join(', ')}
@@ -552,7 +566,9 @@ ${docNotes.additional_hpi ? `• ประวัติเพิ่มเติ�
         discovery_date: fmtD(patient.strokeDiscoveryDate || ''), discovery_time: fmtT(patient.strokeDiscoveryTime || '')
       },
       transient_episode_duration: { value: patient.strokeTransientVal || null, unit: patient.strokeTransientUnit || '' },
-      symptom_progression: patient.strokeProgression || null
+      symptom_progression: patient.strokeProgression || null,
+      scene_context: sceneKeys,
+      scene_detail: sceneDetail
     },
     motor_sensory_and_pain_differential: {
       hemiparesis: { present: Boolean(patient.stroke_weakness_hemi), side: patient.strokeHemiSide || 'none' },
@@ -738,6 +754,21 @@ const STROKE_FORM_HTML = `
         { value: 'gradual_worse', title: wrapStrokeWords('ค่อยๆ เป็นมากขึ้น', 'เรื่อยๆ') },
         { value: 'fluctuating', title: wrapStrokeWords('เป็นๆ หายๆ', 'สลับกัน') }
       ], { kind: 'radio', name: 'strokeProgression' })}
+    </div>
+
+    <div class="pt-3 border-t border-slate-100 space-y-2.5">
+      <label class="block text-xs font-semibold text-slate-700 tracking-wider">1.4 เหตุการณ์ร่วมและสถานที่ขณะพบอาการ (ถ้ามี)</label>
+      ${renderStrokeGrid('grid-cols-1 sm:grid-cols-2', [
+        { value: 'found_woke_up_bed', title: wrapStrokeWords('ตื่นมาพบอาการ', 'บนเตียงนอน') },
+        { value: 'found_collapsed_bathroom', title: wrapStrokeWords('พบทรุดล้ม', 'ในห้องน้ำ') },
+        { value: 'found_during_activity', title: wrapStrokeWords('เกิดขณะทำกิจวัตร /', 'ทำงาน / เดิน') },
+        { value: 'found_unwitnessed_floor', title: wrapStrokeWords('พบล้มอยู่บนพื้น', '(ไม่มีผู้เห็นเหตุ)') }
+      ], { kind: 'checkbox', name: 'strokeSceneContext' })}
+      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">รายละเอียดเหตุการณ์หรือสถานที่ที่พบเพิ่มเติม (ถ้ามี):</label>
+        <input type="text" id="strokeSceneDetail" placeholder="เช่น พบล้มในห้องน้ำเวลา 06:00 น., ล้มขณะทำงาน..."
+          class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-medical-500">
+      </div>
     </div>
   </div>
 
@@ -1059,6 +1090,7 @@ registerCcModule({
       timestamp: '2026-10-26T02:11:26.424Z', durationVal: 2, durationUnit: 'hours',
       strokeOnsetContext: 'wake_up_or_unknown', strokeLsnDate: '20/10/2026', strokeLsnTime: '06:00',
       strokeDiscoveryDate: '20/10/2026', strokeDiscoveryTime: '08:00', strokeProgression: 'gradual_worse',
+      strokeSceneContext: ['found_woke_up_bed'], strokeSceneDetail: 'ญาติพบนอนซึมบนเตียงตอน 08:00 น.',
       stroke_weakness_hemi: true, strokeHemiSide: 'right', strokeWeaknessSeverity: 'complete_plegia',
       stroke_numbness_hemi: true, strokeNumbnessLocs: ['face', 'arm', 'leg', 'hemi'], strokeNumbnessSide: 'right',
       stroke_face_droop: true, strokeFaceSide: 'right', strokeFaceUpperPattern: 'forehead_spared',
@@ -1124,6 +1156,8 @@ registerCcModule({
       if (patient.strokeTransientUnit) setVal('strokeTransientUnit', patient.strokeTransientUnit);
     }
     setRadioValue('strokeProgression', patient.strokeProgression);
+    setMultiCheckboxes('strokeSceneContext', Array.isArray(patient.strokeSceneContext) ? patient.strokeSceneContext : []);
+    setVal('strokeSceneDetail', patient.strokeSceneDetail || '');
 
     setChk('stroke_motor_none', patient.stroke_motor_none);
     setChk('stroke_weakness_hemi', patient.stroke_weakness_hemi);
@@ -1192,6 +1226,8 @@ registerCcModule({
     const strokeTransientVal = strokeOnsetContext === 'transient_resolved' ? (parseFloat(document.getElementById('strokeTransientVal')?.value) || null) : null;
     const strokeTransientUnit = strokeOnsetContext === 'transient_resolved' ? (document.getElementById('strokeTransientUnit')?.value || 'minutes') : '';
     const strokeProgression = document.querySelector('input[name="strokeProgression"]:checked')?.value || 'unspecified';
+    const strokeSceneContext = Array.from(document.querySelectorAll('input[name="strokeSceneContext"]:checked')).map(cb => cb.value);
+    const strokeSceneDetail = document.getElementById('strokeSceneDetail')?.value?.trim() || '';
 
     const chk = id => Boolean(document.getElementById(id)?.checked);
     const rad = name => document.querySelector(`input[name="${name}"]:checked`)?.value || 'none';
@@ -1251,6 +1287,7 @@ registerCcModule({
       status: recordStatus || 'waiting', timestamp: new Date().toISOString(),
       durationVal, durationUnit, strokeOnsetContext, strokeExactDate, strokeExactTime,
       strokeLsnDate, strokeLsnTime, strokeDiscoveryDate, strokeDiscoveryTime, strokeTransientVal, strokeTransientUnit, strokeProgression,
+      strokeSceneContext, strokeSceneDetail,
       stroke_motor_none, stroke_weakness_hemi, strokeHemiSide, stroke_weakness_arm_only, strokeArmSide,
       stroke_weakness_leg_only, strokeLegSide, stroke_weakness_both_legs, strokeWeaknessSeverity,
       stroke_face_droop, strokeFaceSide, strokeFaceUpperPattern,
