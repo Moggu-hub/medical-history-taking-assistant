@@ -32,7 +32,7 @@ docker compose up -d --build
 
 1. **ติดตั้งภายในวง LAN รพ.:** นำโค้ดทั้งหมดพร้อม `docker-compose.yml` และ `server/schema.sql` ไปวางบน Server ภายในโรงพยาบาล หรือชี้ `DATABASE_URL` ไปยัง PostgreSQL Server กลางของ รพ. (`DB_CLIENT=postgres`)
 2. **โครงสร้างตารางพร้อมต่อยอด (`server/schema.sql`):**
-   - `er_encounters`: แยกคอลัมน์ค้นหาหลัก (`id`, `queue_number`, `hn`, `chief_complaint`, `status`, `completed_at`, `archived_at`) และเก็บข้อมูลเฉพาะของ **45 Active CCs (ผู้ใหญ่ 34 + เด็ก 11)** ไว้ใน `intake_json` (JSONB)
+   - `er_encounters`: แยกคอลัมน์ค้นหาหลัก (`id`, `queue_number`, `hn`, `chief_complaint`, `status`, `completed_at`, `archived_at`) และเก็บข้อมูลเฉพาะของ **50 Active CCs (ผู้ใหญ่ 39 + เด็ก 11)** ไว้ใน `intake_json` (JSONB)
    - `user_feedbacks`: แยกตารางคำแนะนำ/แจ้งปัญหา (`created_at`, `app_version`, `cc_id`, `cc_title`, `source_role`, `category`, `message`, `status`) อิสระจากเคสผู้ป่วย และดาวน์โหลดเป็นไฟล์ Excel-compatible CSV ได้ที่ `/api/feedback/export.csv`
 3. **ระบบล้างเคสเก่าอัตโนมัติ (Zero-Disruption TTL):**
    - ตัวตั้งเวลาบนเซิร์ฟเวอร์ทำงานทุก `CLEANUP_INTERVAL_MIN` นาที (ค่าเริ่มต้น 30 นาที)

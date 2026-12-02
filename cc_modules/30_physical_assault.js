@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 30_physical_assault.js
 // อาการนำ: ถูกทำร้ายร่างกาย (Physical Assault / Interpersonal Violence)
@@ -764,7 +766,7 @@ ${positives.length > 0 ? positives.map(p => `  - ${p}`).join('\n') : '  - ผู
 ${negatives.length > 0 ? negatives.map(n => `  - ${n}`).join('\n') : '  - ผู้ป่วยไม่ได้ระบุคำตอบยืนยันในหมวดอาการร่วม'}
 
 [Past Medical History & Medico-Legal Care Profile]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • การคัดกรองศูนย์พึ่งได้ (OSCC) / ความรุนแรง: ${osccStr}
 • ประวัติยาละลายลิ่มเลือด/โรคเลือดออกง่าย: ${anticoagStr}
 • ประวัติวัคซีนบาดทะยัก: ${tetanusStr}${femStr ? `\n• ประวัติสตรี: ${femStr}` : ''}

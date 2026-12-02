@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 31_traffic_accident.js
 // อาการนำ: ได้รับบาดเจ็บจากอุบัติเหตุจราจร (Traffic Accident Injury)

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 03_dyspnea.js
 // อาการนำ: เหนื่อย / หายใจหอบเหนื่อย / หายใจลำบาก (Dyspnea / Shortness of Breath)
@@ -755,7 +757,7 @@ ${positives.map(p => `  - ${p}`).join('\n')}
 ${patient.pertinentNegatives.map(n => `  - ${n}`).join('\n')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • การใช้ยาพ่นขยายหลอดลมฉุกเฉิน (24 ชม.): ${inhalerSummary}
 • โรคประจำตัว (U/D): ${udList}
 • ยาประจำตัว (Current Meds): ${medsText}
@@ -785,7 +787,7 @@ ${docNotes.additional_hpi ? `• ประวัติเพิ่มเติ�
   const jsonPayload = {
     '$schema': 'https://json-schema.org/draft/2020-12/schema',
     encounter: {
-      hospital_site: 'Ratchaburi Hospital',
+      hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'),
       queue_id: patient.queue_number || null,
       hn: patient.hn || null,
       patient_name: patient.name || null,

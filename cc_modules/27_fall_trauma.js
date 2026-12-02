@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 27_fall_trauma.js
 // อาการนำ: พลัดตกหกล้ม / ได้รับบาดเจ็บทางกายภาพ (Falls / Blunt Trauma)

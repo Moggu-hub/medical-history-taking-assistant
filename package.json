@@ -1,7 +1,13 @@
 {
   "name": "ratchaburi-er-history-assistant",
-  "version": "2.82.0",
+  "version": "3.0.0",
   "description": "Ratchaburi Hospital ER Intelligent History Taking & Dual-Engine REST API",
+  "license": "Apache-2.0",
+  "author": "Pittayut Jansutjawan (Moggu-hub)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Moggu-hub/medical-history-taking-assistant.git"
+  },
   "main": "server/api_server.js",
   "engines": {
     "node": ">=22.5.0"
@@ -11,7 +17,9 @@
     "serve:lan": "node scripts/serve.js",
     "test:core": "node tests/core_guard_test.js",
     "test:responsive": "node tests/responsive_guard_test.js",
+    "test:triage": "node tests/triage_qr_bridge_test.js",
     "test:backend": "node tests/feedback_and_backend_test.js",
+    "test:logs": "node tests/system_logs_test.js",
     "audit": "node scripts/audit.js"
   },
   "optionalDependencies": {

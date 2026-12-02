@@ -1,6 +1,6 @@
 # 🕵️‍♂️ รายงานการตรวจสอบคุณภาพโค้ดและสถาปัตยกรรม (AUTOMATED & AI AUDIT REPORT)
 
-- **วันที่ตรวจสอบ:** `30/11/2026` เวลา `09:17` น. (24-Hour Format)
+- **วันที่ตรวจสอบ:** `02/12/2026` เวลา `10:19` น. (24-Hour Format)
 - **สถานะภาพรวม (Overall Verdict):** **✅ PASS (ผ่านการตรวจสอบครบทุกมิติ)**
 - **จำนวนหัวข้อที่ผ่าน (Passed Checks):** 9 รายการ
 - **จำนวนคำเตือน (Warnings):** 0 รายการ
@@ -61,6 +61,11 @@
 | `cc_modules/43_pediatric_syncope.js` | 1,726 | 2,000 | ✅ ปกติ (Safe) |
 | `cc_modules/44_head_injury.js` | 1,662 | 2,000 | ✅ ปกติ (Safe) |
 | `cc_modules/45_pediatric_head_injury.js` | 1,953 | 2,000 | ✅ ปกติ (Safe) |
+| `cc_modules/46_eye_pain.js` | 1,680 | 2,000 | ✅ ปกติ (Safe) |
+| `cc_modules/47_blurred_vision.js` | 1,323 | 2,000 | ✅ ปกติ (Safe) |
+| `cc_modules/48_foreign_body_throat.js` | 1,179 | 2,000 | ✅ ปกติ (Safe) |
+| `cc_modules/49_ear_pain.js` | 1,540 | 2,000 | ✅ ปกติ (Safe) |
+| `cc_modules/50_fracture_deformity.js` | 1,597 | 2,000 | ✅ ปกติ (Safe) |
 
 ---
 
@@ -72,7 +77,7 @@
 - ✅ core_engine.js: 2588 บรรทัด (อยู่ในเกณฑ์ปลอดภัย <= 3200 บรรทัด)
 - ✅ Core System Freeze: core_engine.js ไม่ถูกแก้ไขนับจากจุดเซฟ 'v2.82-perf-optimization' (SHA-256 ตรงกัน 100%)
 - ✅ Core System Freeze: ai_consultant_core.js ไม่ถูกแก้ไขนับจากจุดเซฟ 'v2.82-perf-optimization' (SHA-256 ตรงกัน 100%)
-- ✅ พบไฟล์โมดูลรายอาการใน cc_modules/ จำนวน 45 โมดูล
+- ✅ พบไฟล์โมดูลรายอาการใน cc_modules/ จำนวน 50 โมดูล
 - ✅ ทุกโมดูลใน cc_modules/ ผ่านเกณฑ์โครงสร้าง Lifecycle Hooks, ความปลอดภัย UI คนไข้ และมาตรฐานวันที่ dd/mm/yyyy + เวลา 24 ชั่วโมง HH:mm
 - ✅ ชุดทดสอบ Mandatory 4-Dimension Core Guard TDD (tests/core_guard_test.js) ผ่านครบ 100% ทั้ง 4 มิติ!
 
@@ -91,7 +96,7 @@
 === มิติที่ (ก): ARCHITECTURE, DOM INTEGRITY, UX HYGIENE & UNIVERSAL DATE/TIME ===
 ✅ PASS: index.html โหลด clinical_knowledge_core.js
 ✅ PASS: index.html โหลด core_engine.js
-✅ PASS: index.html โหลดโมดูลอาการนำจาก cc_modules/ ครบ 45 โมดูล
+✅ PASS: index.html โหลดโมดูลอาการนำจาก cc_modules/ ครบ 50 โมดูล
 ✅ PASS: Zero missing static DOM IDs across all modules (found: none)
 ✅ PASS: Zero 🚩 emojis inside #patientView & all cc_modules formHtml
 ✅ PASS: Zero pre-checked inputs inside #patientView (Zero Default Bias) (found: 0)
@@ -100,15 +105,15 @@
 ✅ PASS: Universal Date descriptor converts ISO '2026-10-26' -> '26/10/2026' (dd/mm/yyyy)
 ✅ PASS: Universal Time descriptor converts '3:30 PM' -> '15:30' (24-hour HH:mm)
 
-=== มิติที่ (ง): DOCTOR UI RENDER, JSON SCHEMA & RED FLAGS (ALL 180 SEED CASES) ===
-✅ PASS: Seed database has all 180 clinical cases across 45 Chief Complaints (found 180)
-✅ PASS: All 180 seed cases render Rapid Note (including Addendum), Narrative Note & JSON Schema on Doctor Dashboard with 0 errors
-✅ PASS: All 180 seed cases evaluate Red Flags cleanly with 0 errors (Zero Built-in CDS dependency)
-✅ PASS: Zero Date/Time format violations across all 180 seed cases
-✅ PASS: Zero De-duplication, Clean Negative Syntax & Score Offloading violations across all 180 seed cases
+=== มิติที่ (ง): DOCTOR UI RENDER, JSON SCHEMA & RED FLAGS (ALL 200 SEED CASES) ===
+✅ PASS: Seed database has all 200 clinical cases across 50 Chief Complaints (found 200)
+✅ PASS: All 200 seed cases render Rapid Note (including Addendum), Narrative Note & JSON Schema on Doctor Dashboard with 0 errors
+✅ PASS: All 200 seed cases evaluate Red Flags cleanly with 0 errors (Zero Built-in CDS dependency)
+✅ PASS: Zero Date/Time format violations across all 200 seed cases
+✅ PASS: Zero De-duplication, Clean Negative Syntax & Score Offloading violations across all 200 seed cases
 
 === มิติที่ (ข): SAVE PERSISTENCE CHECK (PATIENT SUBMIT -> STATE & LOCALSTORAGE -> STATUS VIEW) ===
-✅ PASS: Save Persistence verified across all 45 active Chief Complaints (State + localStorage + #patientStatusView)
+✅ PASS: Save Persistence verified across all 50 active Chief Complaints (State + localStorage + #patientStatusView)
 
 === มิติที่ (ค): PATIENT ISOLATION & CONTEXT SWITCHING CHECK (PATIENT A <-> PATIENT B) ===
 ✅ PASS: Switching to Patient B cleanly isolates Patient B context from Patient A
@@ -123,7 +128,7 @@
 ✅ PASS: Empty patient submission records age='ไม่ระบุ' and durationVal=null instead of fake defaults (got age=ไม่ระบุ, durationVal=null)
 ✅ PASS: Empty patient submission displays "ไม่ระบุ" in Doctor Rapid Note without fabricated age or duration
 ✅ PASS: Built-in CDS execution helper (generateBuiltInCdsAnalysis) is cleanly deprecated from runtime
-✅ PASS: PDPA Shield & Audit 100% compliant: Zero leaks across all 180 patients (leaks: 0)
+✅ PASS: PDPA Shield & Audit 100% compliant: Zero leaks across all 200 patients (leaks: 0)
 ✅ PASS: Default System Instruction enforces [Provisional & Differential Diagnosis], ICD-10, External Cause & 2.1/2.2/2.3 ER Order structure
 ✅ PASS: parseAiConsultantResponse enforces [Provisional & Differential Diagnosis] header cleanly and isolates DDx
 ✅ PASS: normalizeDxOutputHeader avoids duplicating [Provisional & Differential Diagnosis] when already present
@@ -330,6 +335,16 @@
 ✅ PASS: Module head_injury is dynamically registered in CC_REGISTRY
 ✅ PASS: Module pediatric_head_injury has valid non-empty doctorCcBadgeHtml
 ✅ PASS: Module pediatric_head_injury is dynamically registered in CC_REGISTRY
+✅ PASS: Module eye_pain has valid non-empty doctorCcBadgeHtml
+✅ PASS: Module eye_pain is dynamically registered in CC_REGISTRY
+✅ PASS: Module blurred_vision has valid non-empty doctorCcBadgeHtml
+✅ PASS: Module blurred_vision is dynamically registered in CC_REGISTRY
+✅ PASS: Module foreign_body_throat has valid non-empty doctorCcBadgeHtml
+✅ PASS: Module foreign_body_throat is dynamically registered in CC_REGISTRY
+✅ PASS: Module ear_pain has valid non-empty doctorCcBadgeHtml
+✅ PASS: Module ear_pain is dynamically registered in CC_REGISTRY
+✅ PASS: Module fracture_deformity has valid non-empty doctorCcBadgeHtml
+✅ PASS: Module fracture_deformity is dynamically registered in CC_REGISTRY
 ✅ PASS: resolveCcFormId dynamically resolves both module ids (poisoning) and legacy schemaCodes (abdominal_pain)
 ✅ PASS: setPatientFormChiefComplaint and resolveCcTitleTh support poisoning without static core hardcoding
 ✅ PASS: Patient case-040 shows Fever CC badge

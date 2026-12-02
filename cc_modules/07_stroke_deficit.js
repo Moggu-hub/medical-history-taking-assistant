@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 07_stroke_deficit.js
 // อาการนำ: ปากเบี้ยว อ่อนแรง ชา ข้างใดข้างหนึ่ง พูดไม่ชัด (Acute Stroke / Focal Neuro Deficit)
@@ -517,7 +519,7 @@ ${evalCi.absoluteList.length > 0 ? evalCi.absoluteList.map(c => `  - [ข้อ�
 ${evalCi.relativeList.length > 0 ? evalCi.relativeList.map(c => `  ⚠️ ${c}`).join('\n') : (ciScreened ? '  ✓ ไม่พบข้อห้ามสัมพัทธ์จากประวัติผู้ป่วย' : '  - ไม่ได้ระบุ (ยังไม่ได้คัดกรองข้อห้าม)')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • โรคประจำตัว (U/D): ${udText}
 • ยาประจำตัว (Current Meds): ${medsText}
 • ประวัติแพ้ยา/แพ้อาหาร (Allergies): ${allergyText}
@@ -550,7 +552,7 @@ ${docNotes.additional_hpi ? `• ประวัติเพิ่มเติ�
   const jsonPayload = {
     '$schema': 'https://json-schema.org/draft/2020-12/schema',
     encounter: {
-      hospital_site: 'Ratchaburi Hospital', queue_id: patient.queue_number || null, hn: patient.hn || null,
+      hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'), queue_id: patient.queue_number || null, hn: patient.hn || null,
       patient_name: patient.name || null, age: patient.age !== undefined ? patient.age : null, gender: patient.gender || null,
       timestamp: patient.timestamp || null, status: patient.status || null,
       triage_urgency_flag: rfs.length > 0, red_flags_count: rfs.length, hospital_record_status: patient.hospRecordStatus || null

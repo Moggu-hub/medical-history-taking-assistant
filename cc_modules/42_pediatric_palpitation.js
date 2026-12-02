@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 42_pediatric_palpitation.js
 // อาการนำ: ใจสั่น ในเด็กอายุ < 15 ปี (Pediatric Palpitations < 15 yrs)
@@ -766,7 +768,7 @@ ${patient.pertinentPositives.map(p => `  - ${p}`).join('\n')}
 ${patient.pertinentNegatives.map(n => `  - ${n}`).join('\n')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • โรคประจำตัวเด็ก (Pediatric U/D): ${udDisplay}
 • ยาประจำตัว (Current Meds): ${medsText}
 • ประวัติแพ้ยา/แพ้อาหาร (Allergies): ${allergyDisplay}
@@ -791,7 +793,7 @@ ${rfs.length > 0
   const jsonPayload = {
     '$schema': 'https://json-schema.org/draft/2020-12/schema',
     encounter: {
-      hospital_site: 'Ratchaburi Hospital',
+      hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'),
       queue_id: patient.queue_number || null,
       hn: patient.hn || null,
       patient_name: patient.name || null,

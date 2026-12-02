@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // ============================================================================
 // CHIEF COMPLAINT MODULE: เวียนศีรษะ / บ้านหมุน (DIZZINESS / VERTIGO)
 // Schema Code: dizziness_vertigo | Golden Standard UI/UX & Zero Default Bias
@@ -744,7 +746,7 @@ function updateDizzinessOutputs(p) {
   const jsonObj = {
     '$schema': 'https://json-schema.org/draft/2020-12/schema',
     encounter: {
-      hospital_site: 'Ratchaburi Hospital',
+      hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'),
       queue_id: p.queue_number || p.queueNumber || null,
       hn: p.hn || null,
       patient_name: p.name || null,

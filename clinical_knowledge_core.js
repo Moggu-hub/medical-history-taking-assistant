@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 /**
  * ============================================================================
  * CLINICAL KNOWLEDGE BASE & MEDICAL ALGORITHM REGISTRY (clinical_knowledge.js)
@@ -68,11 +70,11 @@ const CHIEF_COMPLAINTS = [
   { id: 'animal_bite', schemaCode: 'mammalian_bite', titleTh: 'สุนัข แมว สัตว์เลี้ยงลูกด้วยนมกัด', titleEn: 'Animal / Dog / Cat bites (Rabies risk)', icon: 'paw-print', active: true, phase: 10 },
   { id: 'venomous_bite', schemaCode: 'venomous_bite_sting', titleTh: 'แมลง / งู / สัตว์มีพิษกัดต่อย', titleEn: 'Insect sting / Snake & Venomous creature bites', icon: 'bug', active: true, phase: 10 },
   { id: 'poisoning', schemaCode: 'poisoning_overdose', titleTh: 'ได้รับสารพิษ / กินยาเกินขนาด', titleEn: 'Poisoning / Drug overdose', icon: 'skull', active: true, phase: 10 },
-  { id: 'fracture_deformity', schemaCode: 'fracture_deformity', titleTh: 'กระดูกหัก / ผิดรูป', titleEn: 'Fracture / Deformity', icon: 'bone', active: false, phase: 12 },
-  { id: 'foreign_body_throat', schemaCode: 'foreign_body_throat', titleTh: 'สิ่งแปลกปลอม / ก้างปลาติดคอ', titleEn: 'Foreign body / Fishbone in throat', icon: 'alert-circle', active: false, phase: 12 },
-  { id: 'ear_pain', schemaCode: 'ear_pain', titleTh: 'ปวดหู', titleEn: 'Ear pain / Otalgia', icon: 'ear', active: false, phase: 12 },
-  { id: 'eye_pain', schemaCode: 'eye_pain', titleTh: 'ปวดตา / เจ็บตา', titleEn: 'Eye pain / Ocular pain', icon: 'eye', active: false, phase: 12 },
-  { id: 'blurred_vision', schemaCode: 'blurred_vision', titleTh: 'ตาเบลอ / มองไม่เห็น / มองไม่ชัด', titleEn: 'Blurred vision / Vision loss', icon: 'eye-off', active: false, phase: 12 },
+  { id: 'fracture_deformity', schemaCode: 'fracture_deformity', titleTh: 'กระดูกหัก / ผิดรูป', titleEn: 'Fracture / Deformity', icon: 'bone', active: true, phase: 12 },
+  { id: 'foreign_body_throat', schemaCode: 'foreign_body_throat', titleTh: 'สิ่งแปลกปลอม / ก้างปลาติดคอ', titleEn: 'Foreign body / Fishbone in throat', icon: 'alert-circle', active: true, phase: 12 },
+  { id: 'ear_pain', schemaCode: 'ear_pain', titleTh: 'ปวดหู', titleEn: 'Ear pain / Otalgia', icon: 'ear', active: true, phase: 12 },
+  { id: 'eye_pain', schemaCode: 'eye_pain', titleTh: 'ปวดตา / เจ็บตา', titleEn: 'Eye pain / Ocular pain', icon: 'eye', active: true, phase: 12 },
+  { id: 'blurred_vision', schemaCode: 'blurred_vision', titleTh: 'ตาเบลอ / มองไม่เห็น / มองไม่ชัด', titleEn: 'Blurred vision / Vision loss', icon: 'eye-off', active: true, phase: 12 },
   { id: 'head_injury', schemaCode: 'head_injury', titleTh: 'บาดเจ็บศีรษะ', titleEn: 'Head injury / Head trauma', icon: 'bandage', active: true, phase: 12 },
   // Pediatric Chief Complaints Zone (แยกกลุ่มอาการเฉพาะผู้ป่วยเด็กไว้ด้านล่าง)
   { id: 'pediatric_head_injury', schemaCode: 'pediatric_head_injury', titleTh: 'บาดเจ็บศีรษะ ในเด็กอายุ < 15 ปี', titleEn: 'Pediatric Head Injury (< 15 yrs)', icon: 'baby', active: true, isPediatric: true, maxAgeYears: 15, phase: 11, ageBrackets: [{ id: 'lt_2y', labelTh: 'เด็กเล็ก (≤ 2 ปี)', minMonths: 0, maxMonths: 24 }, { id: '2y_to_15y', labelTh: 'เด็กโต / วัยรุ่น (> 2 – 15 ปี)', minMonths: 24, maxMonths: 180 }] },
@@ -107,7 +109,7 @@ const CLINICAL_KNOWLEDGE_BASE = {
 // 5. MODULAR CHIEF COMPLAINT REGISTRY & PLUGIN LOADER (Double-Click file:/// Ready)
 // =========================================================================
 const CC_MODULES = {}, CC_REGISTRY = {};
-const SEED_PATIENTS_REGISTRY = [];
+const SEED_PATIENTS_REGISTRY = [], _seedPatientIdSet = new Set();
 
 function mountCcQuestionnaireHtml(mod) {
   if (!mod || !mod.formHtml || typeof document === 'undefined') return;
@@ -123,15 +125,15 @@ function mountCcQuestionnaireHtml(mod) {
   }
 }
 
-function mountAllCcQuestionnaires() { Object.values(CC_MODULES).forEach(mod => mountCcQuestionnaireHtml(mod)); }
+function mountAllCcQuestionnaires() { new Set(Object.values(CC_MODULES)).forEach(mod => mountCcQuestionnaireHtml(mod)); }
 
 function registerCcModule(mod) {
   if (!mod || !mod.id) return;
-  CC_MODULES[mod.id] = mod;
+  CC_MODULES[mod.id] = mod; if (typeof wrapCcModuleHospitalBranding === 'function') wrapCcModuleHospitalBranding(mod);
   if (mod.recordCc) {
     CC_MODULES[mod.recordCc] = mod;
   }
-  const ccEntry = CHIEF_COMPLAINTS.find(c => c.id === mod.id || (mod.recordCc && c.schemaCode === mod.recordCc));
+  const ccEntry = getCcEntry(mod.id) || (mod.recordCc ? getCcEntry(mod.recordCc) : null);
   if (ccEntry && mod.active !== false) {
     ccEntry.active = true;
   }
@@ -156,7 +158,8 @@ function registerCcModule(mod) {
   }
   if (Array.isArray(mod.seedPatients)) {
     mod.seedPatients.forEach(sp => {
-      if (!SEED_PATIENTS_REGISTRY.some(existing => existing.id === sp.id)) {
+      if (sp && sp.id && !_seedPatientIdSet.has(sp.id)) {
+        _seedPatientIdSet.add(sp.id);
         SEED_PATIENTS_REGISTRY.push(sp);
       }
     });
@@ -236,11 +239,12 @@ function closeActiveUniversalPicker() {
   }
 }
 
-function initUniversalDateTimeInputs() {
+function initUniversalDateTimeInputs(root) {
   if (typeof document === 'undefined') return;
+  const scope = (root && typeof root.querySelectorAll === 'function') ? root : document;
   const protoDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
 
-  document.querySelectorAll('input[data-universal-date="true"]').forEach(input => {
+  scope.querySelectorAll('input[data-universal-date="true"]').forEach(input => {
     if (input.dataset.universalDateBound === 'true') return;
     input.dataset.universalDateBound = 'true';
 
@@ -290,7 +294,7 @@ function initUniversalDateTimeInputs() {
     input.addEventListener('click', (e) => { e.stopPropagation(); if (!input.disabled) openUniversalDatePicker(input); });
   });
 
-  document.querySelectorAll('input[data-universal-time="true"]').forEach(input => {
+  scope.querySelectorAll('input[data-universal-time="true"]').forEach(input => {
     if (input.dataset.universalTimeBound === 'true') return;
     input.dataset.universalTimeBound = 'true';
 
@@ -432,8 +436,9 @@ function openUniversalDatePicker(input) {
   document.body.appendChild(popover);
   positionPopover();
   const onOutsideClick = (e) => { if (!popover.contains(e.target) && e.target !== input) closeActiveUniversalPicker(); };
-  setTimeout(() => document.addEventListener('click', onOutsideClick), 0);
+  const outsideTimer = setTimeout(() => document.addEventListener('click', onOutsideClick), 0);
   activeUniversalPickerCleanup = () => {
+    clearTimeout(outsideTimer);
     document.removeEventListener('click', onOutsideClick);
     if (popover.parentNode) popover.parentNode.removeChild(popover);
   };
@@ -508,8 +513,9 @@ function openUniversalTimePicker(input) {
 
   document.body.appendChild(popover);
   const onOutsideClick = (e) => { if (!popover.contains(e.target) && e.target !== input) closeActiveUniversalPicker(); };
-  setTimeout(() => document.addEventListener('click', onOutsideClick), 0);
+  const outsideTimer = setTimeout(() => document.addEventListener('click', onOutsideClick), 0);
   activeUniversalPickerCleanup = () => {
+    clearTimeout(outsideTimer);
     document.removeEventListener('click', onOutsideClick);
     if (popover.parentNode) popover.parentNode.removeChild(popover);
   };
@@ -639,7 +645,8 @@ let currentGeneratedTicketData = null;
 function openTriageSimulatorModal() {
   const m = document.getElementById('triageStationModal');
   if (m) m.classList.remove('hidden');
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function closeTriageSimulatorModal() { document.getElementById('triageStationModal')?.classList.add('hidden'); }
@@ -749,7 +756,8 @@ function generateTriageTicket() {
   closeTriageSimulatorModal();
   const ticketModal = document.getElementById('triageTicketModal');
   if (ticketModal) ticketModal.classList.remove('hidden');
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function closeTriageTicketModal() { document.getElementById('triageTicketModal')?.classList.add('hidden'); }
@@ -831,7 +839,8 @@ function openIntermediateExportModal() {
   if (jsonArea) jsonArea.value = JSON.stringify(generateIntermediateJsonPayload(patient), null, 2);
   switchIntermediateExportTab('text');
   if (modal) modal.classList.remove('hidden');
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function closeIntermediateExportModal() {
@@ -882,7 +891,7 @@ function generateIntermediateTextPayload(patient) {
   const vs = patient.vital_signs;
   const vsStr = vs ? `BP: ${vs.bp || 'ไม่ระบุ'} mmHg | PR: ${vs.pr || 'ไม่ระบุ'} bpm | RR: ${vs.rr || 'ไม่ระบุ'} /min | BT: ${vs.bt || 'ไม่ระบุ'} °C | SpO2: ${vs.spo2 ? vs.spo2 + '%' : 'ไม่ระบุ'} (ESI ${patient.esi_level || 3})` : 'ไม่ระบุสัญญาณชีพแรกรับ';
   const ageStr = (patient.age && patient.age !== 'ไม่ระบุ') ? `${patient.age} ปี` : 'ไม่ระบุอายุ';
-  return `[โรงพยาบาลราชบุรี - งานการพยาบาลผู้ป่วยฉุกเฉิน (Dextor Bridge)]
+  return `[${typeof getHospitalNameTh === 'function' ? getHospitalNameTh() : 'โรงพยาบาลราชบุรี'} - งานการพยาบาลผู้ป่วยฉุกเฉิน (Dextor Bridge)]
 คิว: ${patient.queue_number} | HN: ${patient.hn || '-'} | ชื่อ: ${patient.name} (${ageStr}, ${patient.gender || 'ไม่ระบุ'})
 สัญญาณชีพแรกรับ: ${vsStr}
 อาการสำคัญ: ${patient.chief_complaint_title || patient.chief_complaint}
@@ -897,7 +906,7 @@ ${rapid}
 
 function generateIntermediateJsonPayload(patient) {
   return {
-    hospital: 'โรงพยาบาลราชบุรี',
+    hospital: (typeof getHospitalNameTh === 'function' ? getHospitalNameTh() : 'โรงพยาบาลราชบุรี'),
     department: 'Emergency Department',
     target_system: 'Dextor',
     export_timestamp: new Date().toISOString(),
@@ -939,8 +948,19 @@ const PEDIATRIC_TO_ADULT_CC_MAP = {
   pediatric_chestpain: { targetCc: 'chestpain', label: 'เจ็บแน่นหน้าอก (ผู้ใหญ่)' }, pediatric_palpitation: { targetCc: 'palpitation', label: 'ใจสั่น (ผู้ใหญ่)' }, pediatric_syncope: { targetCc: 'syncope', label: 'หมดสติ / วูบ / เป็นลม (ผู้ใหญ่)' }, pediatric_head_injury: { targetCc: 'head_injury', label: 'บาดเจ็บศีรษะ (ผู้ใหญ่)' }
 };
 
+let _ccEntryMap = null, _ccEntryMapLen = -1;
 function getCcEntry(ccIdOrCode) {
-  return CHIEF_COMPLAINTS.find(c => c.id === ccIdOrCode || c.schemaCode === ccIdOrCode) || null;
+  if (!ccIdOrCode) return null;
+  if (!_ccEntryMap || _ccEntryMapLen !== CHIEF_COMPLAINTS.length) {
+    _ccEntryMap = new Map();
+    _ccEntryMapLen = CHIEF_COMPLAINTS.length;
+    for (let i = 0; i < CHIEF_COMPLAINTS.length; i++) {
+      const c = CHIEF_COMPLAINTS[i];
+      if (c && c.id) _ccEntryMap.set(c.id, c);
+      if (c && c.schemaCode) _ccEntryMap.set(c.schemaCode, c);
+    }
+  }
+  return _ccEntryMap.get(ccIdOrCode) || null;
 }
 
 function syncCcTopBanners(ccId) {
@@ -957,7 +977,6 @@ function syncCcTopBanners(ccId) {
 }
 function isPediatricCc(ccIdOrCode) {
   const entry = getCcEntry(ccIdOrCode);
-  if (typeof currentPatientFormCC === 'string' && ccIdOrCode === currentPatientFormCC) syncCcTopBanners(ccIdOrCode);
   return Boolean(entry && entry.isPediatric);
 }
 

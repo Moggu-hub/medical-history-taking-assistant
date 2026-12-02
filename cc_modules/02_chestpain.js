@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 02_chestpain.js
 // อาการนำ: เจ็บแน่นหน้าอก (Chest pain — 3-Card + Dynamic High-Risk Med Safety)
@@ -754,7 +756,7 @@ ${patient.pertinentPositives.map(p => `  - ${p}`).join('\n')}
 ${patient.pertinentNegatives.map(n => `  - ${n}`).join('\n')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • โรคหลอดเลือดหัวใจเดิม (CAD Background): ${cadSummary}
 • โรคประจำตัว (U/D): ${udText}
 • ยาประจำตัว (Current Meds): ${medsText}
@@ -794,7 +796,7 @@ ${docNotes.additional_hpi ? `• ประวัติเพิ่มเติ�
   const jsonPayload = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "encounter": {
-      "hospital_site": "Ratchaburi Hospital",
+      hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'),
       "queue_id": patient.queue_number || null,
       "hn": patient.hn || null,
       "patient_name": patient.name || null,

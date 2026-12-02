@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 01_abdpain.js
 // อาการนำ: ปวดท้อง (Abdominal pain — 3-Card Balanced UX + Complete Clinical Capture)
@@ -710,7 +712,7 @@ ${patient.pertinentPositives.map(p => `  - ${p}`).join('\n')}
 ${patient.pertinentNegatives.map(n => `  - ${n}`).join('\n')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • ประวัติผ่าตัดช่องท้อง: ${surgeryText}
 • ปัจจัยเสี่ยงยา/โรคกระเพาะ: ${riskMedsText}
 • ประวัติดื่มสุรา: ${alcoholText}
@@ -748,7 +750,7 @@ ${docNotes.additional_hpi ? `• ประวัติเพิ่มเติ�
   const jsonPayload = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "encounter": {
-      "hospital_site": "Ratchaburi Hospital",
+      hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'),
       "queue_id": patient.queue_number || null,
       "hn": patient.hn || null,
       "patient_name": patient.name || null,

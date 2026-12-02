@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 /**
  * scripts/checkpoint.js
  * ระบบจัดการจุดเซฟนิรภัย (Git Version Control + Local File Snapshot Fallback)
@@ -20,16 +22,33 @@ const SNAPSHOTS_DIR = path.join(ROOT_DIR, '.snapshots');
 
 const TRACKED_PATHS = [
   'index.html',
-  'app.js',
   'core_engine.js',
   'ai_consultant_core.js',
-  'clinical_knowledge.js',
   'clinical_knowledge_core.js',
+  'hospital_config.js',
+  'pmh_controls.js',
+  'storage_adapter.js',
+  'feedback_module.js',
+  'system_logs_module.js',
+  'manifest.json',
+  'package.json',
+  'Dockerfile',
+  'docker-compose.yml',
+  '.env.example',
+  'LICENSE',
+  'NOTICE',
+  'THIRD_PARTY_NOTICES.md',
+  'CONTRIBUTING.md',
+  'SECURITY.md',
   'PROJECT_RULES.md',
   'CLINICAL_ALGORITHMS.md',
   'README.md',
+  'SKILL_PLAN_CC.md',
+  'SKILL_CODE_CC.md',
   '.cursorrules',
   'cc_modules',
+  'server',
+  'docs',
   'tests',
   'scripts'
 ];
@@ -69,7 +88,7 @@ function copyRecursiveSync(src, dest) {
 
 function saveCheckpoint(tagName, message) {
   if (!tagName) {
-    console.error('กรุณาระบุชื่อจุดเซฟ เช่น: node scripts/checkpoint.js save v1.11-baseline-stable "ข้อความอธิบาย"');
+    console.error('กรุณาระบุชื่อจุดเซฟ เช่น: node scripts/checkpoint.js save v3.00-perf-optimization "ข้อความอธิบาย"');
     process.exit(1);
   }
   const safeTag = tagName.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -143,7 +162,7 @@ function listCheckpoints() {
 
 function restoreCheckpoint(tagName) {
   if (!tagName) {
-    console.error('กรุณาระบุชื่อจุดเซฟที่ต้องการย้อนกลับ เช่น: node scripts/checkpoint.js restore v1.11-baseline-stable');
+    console.error('กรุณาระบุชื่อจุดเซฟที่ต้องการย้อนกลับ เช่น: node scripts/checkpoint.js restore v3.00-perf-optimization');
     process.exit(1);
   }
   const safeTag = tagName.replace(/[^a-zA-Z0-9._-]/g, '_');

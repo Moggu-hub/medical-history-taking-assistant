@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // ============================================================================
 // tests/feedback_and_backend_test.js
 // Stage 1 (User Feedback System + Admin Table + Safe TTL) &
@@ -146,6 +148,7 @@ function runStage1BrowserFeedbackTests() {
 
   const storage = new Map();
   let domLoadedFn = null;
+  const docListeners = new Map();
   const bodyEl = makeDomNode('body');
   const sandbox = {
     console, URLSearchParams, AbortController,
@@ -186,6 +189,8 @@ function runStage1BrowserFeedbackTests() {
       },
       addEventListener: (ev, fn) => {
         if (ev === 'DOMContentLoaded') domLoadedFn = fn;
+        if (!docListeners.has(ev)) docListeners.set(ev, []);
+        docListeners.get(ev).push(fn);
       },
       removeEventListener: () => {}
     },
@@ -202,34 +207,75 @@ function runStage1BrowserFeedbackTests() {
   assert(typeof domLoadedFn === 'function', 'core DOMContentLoaded must NOT be overwritten by feedback_module or storage_adapter');
   domLoadedFn();
 
-  // 2. Test Patient Submit -> openUserFeedbackModal('patient_status') auto-detects submitted CC + v2.82
+  // 2. Test Patient Floating Compact Dock (CC Selection + Intake Form + Typing Ergonomics) & patientStatus Submit
   sandbox.switchUserRole('patient', { silent: true });
-  sandbox.setPatientFormChiefComplaint('vomiting');
+  const fbRefs = vm.runInContext('fbUiRefs', sandbox);
+  assert(fbRefs.dock && !fbRefs.dock.classList.contains('hidden'), 'Compact floating feedback dock must be visible for patient on CC landing screen');
+  assert.strictEqual(fbRefs.dock.getAttribute('data-fb-mode'), 'compact');
+  assert(fbRefs.dock.classList.contains('right-3'), 'Compact dock must stay anchored bottom-right for thumb ergonomics');
+  assert(fbRefs.dockAdminBtn.classList.contains('hidden'), 'Admin dock button must stay hidden for patient');
+
+  sandbox.openUserFeedbackModalFromDock();
+  assert(!fbRefs.feedbackModal.classList.contains('hidden'), 'Feedback modal should open from landing dock');
+  assert.strictEqual(fbRefs.ccSelect.value, 'system_general', 'Landing screen feedback must default to system_general');
+  assert.strictEqual(fbRefs.sourceRoleInput.value, 'patient');
+  assert.strictEqual(fbRefs.sourceScreenInput.value, 'patient_cc_select');
+  sandbox.closeUserFeedbackModal();
+
+  sandbox.selectChiefComplaint('vomiting', true);
+  assert(!fbRefs.dock.classList.contains('hidden'), 'Compact floating feedback dock must be visible for patient on Intake Form screen');
+  assert.strictEqual(fbRefs.dock.getAttribute('data-fb-mode'), 'compact');
+  assert(fbRefs.dockAdminBtn.classList.contains('hidden'), 'Admin dock button must stay hidden on Patient Intake Form');
+
+  // Verify mobile typing-suppression ergonomics (hide on text input focus, ignore checkbox, restore on blur)
+  const focusInHandlers = docListeners.get('focusin') || [];
+  const focusOutHandlers = docListeners.get('focusout') || [];
+  assert(focusInHandlers.length > 0 && focusOutHandlers.length > 0, 'Mobile typing ergonomics listeners must be registered');
+  focusInHandlers.forEach(fn => fn({ target: { tagName: 'INPUT', type: 'checkbox' } }));
+  assert(!fbRefs.dock.classList.contains('opacity-0'), 'Focusing checkbox must NOT suppress floating feedback button');
+  focusInHandlers.forEach(fn => fn({ target: { tagName: 'INPUT', type: 'text' } }));
+  assert(fbRefs.dock.classList.contains('opacity-0') && fbRefs.dock.classList.contains('pointer-events-none'), 'Focusing text input must hide compact floating feedback button cleanly');
+  focusOutHandlers.forEach(fn => fn({}));
+  assert(!fbRefs.dock.classList.contains('opacity-0'), 'Leaving text input must restore compact floating feedback button');
+
+  sandbox.openUserFeedbackModalFromDock();
+  assert.strictEqual(fbRefs.ccSelect.value, 'vomiting', 'Intake form feedback dock must auto-select active CC vomiting');
+  assert.strictEqual(fbRefs.sourceRoleInput.value, 'patient');
+  assert.strictEqual(fbRefs.sourceScreenInput.value, 'patient_intake_form');
+  sandbox.closeUserFeedbackModal();
+
   elsById.get('vomitingDurationVal').value = '5';
   sandbox.handlePatientSubmit({ preventDefault: () => {} });
 
-  // Verify dock stays hidden for patient role
-  const fbRefs = vm.runInContext('fbUiRefs', sandbox);
-  if (fbRefs.dock) assert(fbRefs.dock.classList.contains('hidden'), 'Doctor bottom-left dock must remain hidden for patients');
+  // Verify floating dock hides on patientStatusView because #patientStatusFeedbackBtn is already inline
+  if (fbRefs.dock) assert(fbRefs.dock.classList.contains('hidden'), 'Floating dock must hide on patientStatusView where inline feedback button is shown');
 
   sandbox.openUserFeedbackModal('patient_status');
   assert(!fbRefs.feedbackModal.classList.contains('hidden'), 'Feedback modal should open');
   assert.strictEqual(fbRefs.ccSelect.value, 'vomiting', 'Patient status feedback must auto-select vomiting CC');
-  assert(fbRefs.versionBadge.textContent.includes('v2.82'), 'Version badge must display v2.82');
+  assert(fbRefs.versionBadge.textContent.includes('v3.00'), 'Version badge must display v3.00');
   fbRefs.categorySelect.value = 'suggestion';
   fbRefs.messageInput.value = 'ข้อความทดสอบจากคนไข้ <script>alert(1)</script>';
   const patFb = sandbox.submitUserFeedbackForm();
-  assert(patFb && patFb.cc_id === 'vomiting' && patFb.source_role === 'patient' && patFb.app_version === 'v2.82');
-  console.log('✅ PASS 1.2: Patient confirmation feedback auto-captures vomiting CC, role=patient & version v2.82');
+  assert(patFb && patFb.cc_id === 'vomiting' && patFb.source_role === 'patient' && patFb.app_version === 'v3.00');
+  console.log('✅ PASS 1.2: Patient compact dock (CC Landing + Intake + typing ergonomics) & confirmation feedback verified');
 
-  // 3. Test Doctor Report Bottom-Left Dock + Post-Submit Toast + Admin Review Table + Reset DB Isolation
+  // 3. Test Doctor Dock (Landing + Intake + Report) + Post-Submit Toast + Admin Review Table + Reset DB Isolation
   sandbox.switchUserRole('doctor', { silent: true });
   sandbox.navigateTo('doctor');
   sandbox.selectPatient('case-046'); // chestpain
   assert(!fbRefs.dock.classList.contains('hidden'), 'Bottom-left feedback dock must be visible on Doctor view');
+  assert.strictEqual(fbRefs.dock.getAttribute('data-fb-mode'), 'doctor');
 
-  // Submit form as Doctor (Guided Edit flow skips patientStatusView)
+  // Submit form as Doctor (Guided Edit flow navigates to patient intake form cleanly)
   sandbox.startEditPatientHistory('case-046');
+  assert(!fbRefs.dock.classList.contains('hidden') && fbRefs.dock.getAttribute('data-fb-mode') === 'compact', 'Doctor Guided Edit intake form must show compact floating feedback button');
+  assert(fbRefs.dockAdminBtn.classList.contains('hidden'), 'Admin table button must stay hidden during Guided Edit form');
+  const guidedCtx = sandbox.resolveFeedbackContext('auto');
+  assert.strictEqual(guidedCtx.sourceRole, 'doctor');
+  assert.strictEqual(guidedCtx.sourceScreen, 'doctor_intake_form');
+  assert.strictEqual(guidedCtx.ccId, 'chestpain');
+
   sandbox.handlePatientSubmit({ preventDefault: () => {} });
   assert(!fbRefs.postToast.classList.contains('hidden'), 'Doctor post-submit actionable toast must appear');
   assert(fbRefs.postToastText.textContent.includes('เจ็บแน่นหน้าอก'), 'Doctor post-submit toast must name chestpain CC');
@@ -240,6 +286,25 @@ function runStage1BrowserFeedbackTests() {
   fbRefs.messageInput.value = 'ปุ่มบันทึกซ้ำเล็กน้อย';
   const docFb = sandbox.submitUserFeedbackForm();
   assert(docFb && docFb.cc_id === 'chestpain' && docFb.source_role === 'doctor');
+
+  // Doctor navigating to Landing & Intake Form (ear_pain) while activePatientId was chestpain must resolve current form CC cleanly
+  sandbox.navigateTo('landing');
+  assert(!fbRefs.dock.classList.contains('hidden') && fbRefs.dock.getAttribute('data-fb-mode') === 'compact', 'Doctor on CC landing must show compact feedback dock');
+  assert(fbRefs.dockAdminBtn.classList.contains('hidden'), 'Admin button must stay hidden on CC landing');
+  sandbox.openUserFeedbackModalFromDock();
+  assert.strictEqual(fbRefs.ccSelect.value, 'system_general');
+  assert.strictEqual(fbRefs.sourceRoleInput.value, 'doctor');
+  assert.strictEqual(fbRefs.sourceScreenInput.value, 'doctor_cc_select');
+  sandbox.closeUserFeedbackModal();
+
+  sandbox.selectChiefComplaint('ear_pain', true);
+  assert(!fbRefs.dock.classList.contains('hidden') && fbRefs.dock.getAttribute('data-fb-mode') === 'compact');
+  const docEarCtx = sandbox.resolveFeedbackContext('auto');
+  assert.strictEqual(docEarCtx.ccId, 'ear_pain', 'Doctor intake form dock must capture active form CC ear_pain');
+  assert.strictEqual(docEarCtx.ccTitle, 'ปวดหู', 'Doctor intake form dock must NOT inherit stale activePatientId ccTitle');
+  assert.strictEqual(docEarCtx.sourceRole, 'doctor');
+  assert.strictEqual(docEarCtx.sourceScreen, 'doctor_intake_form');
+  sandbox.navigateTo('doctor');
 
   // Verify executeResetDatabase() wipes patientDatabase back to seeds, NEVER deleting feedback!
   sandbox.executeResetDatabase();
@@ -252,13 +317,21 @@ function runStage1BrowserFeedbackTests() {
   assert(fbRefs.adminModal.classList.contains('hidden'), 'Admin Feedback Table modal must stay hidden for Doctor role');
   assert.strictEqual(sandbox.updateFeedbackRecordStatus(docFb.id, 'resolved'), false, 'Doctor role must NOT be allowed to update feedback status');
 
-  // Switch to Admin role -> dockAdminBtn visible & Admin Table opens cleanly
+  // Switch to Admin role -> compact hides Admin button on landing/patient; visible on doctor view!
   sandbox.switchUserRole('admin', { silent: true });
   assert(!fbRefs.dockAdminBtn.classList.contains('hidden'), 'Admin table button on dock must be visible for Admin role');
+  assert.strictEqual(fbRefs.dock.getAttribute('data-fb-mode'), 'doctor');
+
+  sandbox.navigateTo('landing');
+  assert(fbRefs.dockAdminBtn.classList.contains('hidden') && fbRefs.dock.getAttribute('data-fb-mode') === 'compact', 'Admin dock button stays hidden on CC landing compact mode');
+  sandbox.selectChiefComplaint('vomiting', true);
+  assert(fbRefs.dockAdminBtn.classList.contains('hidden') && fbRefs.dock.getAttribute('data-fb-mode') === 'compact', 'Admin dock button stays hidden on Intake Form compact mode');
+  sandbox.navigateTo('doctor');
+  assert(!fbRefs.dockAdminBtn.classList.contains('hidden') && fbRefs.dock.getAttribute('data-fb-mode') === 'doctor');
   sandbox.openFeedbackAdminModal();
   assert(!fbRefs.adminModal.classList.contains('hidden'), 'Admin Feedback Table modal must open for Admin role');
   const tbodyHtml = fbRefs.adminTbody.innerHTML;
-  assert(tbodyHtml.includes('v2.82'), 'Admin table must show version');
+  assert(tbodyHtml.includes('v3.00'), 'Admin table must show version');
   assert(tbodyHtml.includes('คลื่นไส้ / อาเจียน') && tbodyHtml.includes('เจ็บแน่นหน้าอก'), 'Admin table must show CC titles');
   assert(tbodyHtml.includes('&lt;script&gt;alert(1)&lt;/script&gt;') && !tbodyHtml.includes('<script>alert(1)</script>'), 'Admin table must XSS-escape message');
   assert(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/.test(tbodyHtml), 'Admin table must show dd/mm/yyyy HH:mm 24h timestamp');
@@ -338,7 +411,7 @@ async function runStage2BackendIntegrationTests() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         id: 'fb-srv-1',
-        app_version: 'v2.82',
+        app_version: 'v3.00',
         cc_id: 'vomiting',
         cc_title: 'คลื่นไส้ / อาเจียน',
         source_role: 'doctor',

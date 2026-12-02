@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 26_laceration_bleeding.js
 // อาการนำ: บาดแผลฉีกขาด / มีเลือดออก (Laceration / Active Bleeding)
@@ -535,7 +537,7 @@ ${posList.length > 0 ? posList.map(p => `  - ${p}`).join('\n') : '  - ผู้�
 ${negList.length > 0 ? negList.map(n => `  - ${n}`).join('\n') : '  - ผู้ป่วยไม่ได้ระบุคำตอบยืนยันในหมวดอาการร่วม'}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • ประวัติวัคซีนบาดทะยัก: ${formatLacTetanus(patient)}
 • ประวัติยาละลายลิ่มเลือด/เลือดหยุดยาก: ${formatLacAntithrombotic(patient)}${(() => {
     const pregMap = { not_pregnant: 'ไม่ได้ตั้งครรภ์ / ประจำเดือนมาปกติ', suspected_or_missed: 'ขาดประจำเดือน / สงสัยอาจตั้งครรภ์', confirmed_pregnant: 'ยืนยันกำลังตั้งครรภ์', menopause_or_hysterectomy: 'วัยหมดประจำเดือน / ผ่าตัดมดลูกแล้ว', unknown: 'ไม่ทราบสถานะการตั้งครรภ์' };

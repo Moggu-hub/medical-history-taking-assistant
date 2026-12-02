@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // USER FEEDBACK & ADMIN REVIEW TABLE MODULE: feedback_module.js
 // เก็บคำแนะนำและปัญหาการใช้งานแยกขาดจากฐานข้อมูลผู้ป่วย พร้อมตารางเปิดอ่านสำหรับแอดมิน
 // =========================================================================
 
-const APP_SYSTEM_VERSION = 'v2.82';
+const APP_SYSTEM_VERSION = 'v3.00';
 const FEEDBACK_STORAGE_KEY = 'medhistory_user_feedback_v1';
 
 const FEEDBACK_CATEGORY_LABELS = {
@@ -17,6 +19,16 @@ const FEEDBACK_STATUS_LABELS = {
   new: 'ใหม่',
   acknowledged: 'รับทราบแล้ว',
   resolved: 'แก้ไขแล้ว'
+};
+
+const FEEDBACK_SCREEN_LABELS = {
+  patient_cc_select: 'หน้าเลือก CC',
+  doctor_cc_select: 'หน้าเลือก CC',
+  patient_intake_form: 'หน้ากรอกประวัติ',
+  doctor_intake_form: 'หน้ากรอกประวัติ',
+  patient_status: 'หน้าสถานะคิว',
+  doctor_report: 'รายงานแพทย์',
+  doctor_post_submit: 'หลังบันทึกประวัติ'
 };
 
 function fbEscapeHtml(str) {
@@ -144,12 +156,49 @@ function resolveCcMetaByIdOrCode(rawCc) {
 
 let _lastDoctorSubmitContext = null;
 
-function resolveFeedbackContext(sourceScreen = 'doctor_report') {
+function resolveFeedbackContext(sourceScreen = 'auto') {
+  const view = typeof currentView !== 'undefined' ? currentView : '';
   const role = (typeof currentUserRole !== 'undefined' && currentUserRole) ? currentUserRole : 'doctor';
-  const effectiveRole = sourceScreen === 'patient_status' ? 'patient' : role;
   const ptList = (typeof patientDatabase !== 'undefined' && Array.isArray(patientDatabase)) ? patientDatabase : [];
 
-  if (sourceScreen === 'patient_status') {
+  let resolvedScreen = sourceScreen;
+  if (!resolvedScreen || resolvedScreen === 'auto') {
+    if (view === 'landing') {
+      resolvedScreen = role === 'patient' ? 'patient_cc_select' : 'doctor_cc_select';
+    } else if (view === 'patient') {
+      resolvedScreen = role === 'patient' ? 'patient_intake_form' : 'doctor_intake_form';
+    } else if (view === 'patientStatus') {
+      resolvedScreen = 'patient_status';
+    } else {
+      resolvedScreen = 'doctor_report';
+    }
+  }
+
+  const effectiveRole = (resolvedScreen === 'patient_status' || resolvedScreen === 'patient_cc_select' || resolvedScreen === 'patient_intake_form')
+    ? 'patient'
+    : role;
+
+  if (resolvedScreen === 'patient_cc_select' || resolvedScreen === 'doctor_cc_select') {
+    return {
+      ccId: 'system_general',
+      ccTitle: 'ภาพรวมระบบ / ทั่วไป',
+      sourceRole: effectiveRole,
+      sourceScreen: resolvedScreen
+    };
+  }
+
+  if (resolvedScreen === 'patient_intake_form' || resolvedScreen === 'doctor_intake_form') {
+    const rawCc = typeof currentPatientFormCC !== 'undefined' ? currentPatientFormCC : '';
+    const meta = resolveCcMetaByIdOrCode(rawCc);
+    return {
+      ccId: meta.ccId,
+      ccTitle: meta.ccTitle,
+      sourceRole: effectiveRole,
+      sourceScreen: resolvedScreen
+    };
+  }
+
+  if (resolvedScreen === 'patient_status') {
     const subId = typeof lastSubmittedPatientId !== 'undefined' ? lastSubmittedPatientId : null;
     const pt = subId ? ptList.find(p => p.id === subId) : null;
     const rawCc = pt?.chief_complaint || (typeof currentPatientFormCC !== 'undefined' ? currentPatientFormCC : '');
@@ -162,7 +211,7 @@ function resolveFeedbackContext(sourceScreen = 'doctor_report') {
     };
   }
 
-  if (sourceScreen === 'doctor_post_submit') {
+  if (resolvedScreen === 'doctor_post_submit') {
     if (_lastDoctorSubmitContext) {
       return {
         ccId: _lastDoctorSubmitContext.ccId,
@@ -175,7 +224,7 @@ function resolveFeedbackContext(sourceScreen = 'doctor_report') {
 
   const actId = typeof activePatientId !== 'undefined' ? activePatientId : null;
   const actPt = actId ? ptList.find(p => p.id === actId) : null;
-  const fallbackCc = (typeof currentView !== 'undefined' && currentView === 'patient' && typeof currentPatientFormCC !== 'undefined')
+  const fallbackCc = (view === 'patient' && typeof currentPatientFormCC !== 'undefined')
     ? currentPatientFormCC
     : (actPt?.chief_complaint || '');
   const meta = resolveCcMetaByIdOrCode(fallbackCc);
@@ -183,7 +232,7 @@ function resolveFeedbackContext(sourceScreen = 'doctor_report') {
     ccId: meta.ccId,
     ccTitle: actPt?.chief_complaint_title || meta.ccTitle,
     sourceRole: effectiveRole,
-    sourceScreen
+    sourceScreen: resolvedScreen
   };
 }
 
@@ -191,8 +240,11 @@ function resolveFeedbackContext(sourceScreen = 'doctor_report') {
 const fbUiRefs = {
   mounted: false,
   dock: null,
+  dockSendBtn: null,
+  dockSendLabel: null,
   dockAdminBtn: null,
   badge: null,
+  contextBadge: null,
   postToast: null,
   postToastText: null,
   postToastTimer: null,
@@ -209,24 +261,118 @@ const fbUiRefs = {
   filterStatus: null,
   filterQuery: null,
   adminTbody: null,
-  adminCountLabel: null
+  adminCountLabel: null,
+  isCompactMode: false,
+  isTypingSuppressed: false,
+  scrollDimTimer: null,
+  ergonomicsBound: false
 };
+
+function isFeedbackEditableTarget(target) {
+  if (!target || typeof target !== 'object') return false;
+  const tag = String(target.tagName || '').toUpperCase();
+  if (tag === 'TEXTAREA') return true;
+  if (target.isContentEditable) return true;
+  if (tag === 'INPUT') {
+    const t = String(target.type || 'text').toLowerCase();
+    return !new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'file', 'hidden']).has(t);
+  }
+  return false;
+}
+
+function applyFeedbackDockPresentation(forceHidden) {
+  if (!fbUiRefs.dock) return;
+  const keepHidden = forceHidden !== undefined ? Boolean(forceHidden) : fbUiRefs.dock.classList.contains('hidden');
+  if (!fbUiRefs.dockSendBtn || !fbUiRefs.dockSendLabel) {
+    fbUiRefs.dock.classList.toggle('hidden', keepHidden);
+    return;
+  }
+  if (fbUiRefs.scrollDimTimer && typeof clearTimeout === 'function') {
+    clearTimeout(fbUiRefs.scrollDimTimer);
+    fbUiRefs.scrollDimTimer = null;
+  }
+
+  if (fbUiRefs.isCompactMode) {
+    fbUiRefs.dock.setAttribute('data-fb-mode', 'compact');
+    const typingCls = fbUiRefs.isTypingSuppressed
+      ? 'opacity-0 pointer-events-none scale-90'
+      : 'opacity-80 hover:opacity-100';
+    fbUiRefs.dock.className = `${keepHidden ? 'hidden ' : ''}fixed z-40 right-3 sm:right-5 flex items-center transition-all duration-200 ${typingCls}`;
+    fbUiRefs.dockSendBtn.className = 'w-10 h-10 sm:w-auto sm:h-auto p-0 sm:px-3 sm:py-1.5 rounded-full bg-slate-900/75 hover:bg-slate-900/95 backdrop-blur-md text-white text-sm sm:text-[11px] font-semibold shadow-md border border-white/20 flex items-center justify-center sm:space-x-1.5 transition active:scale-95 cursor-pointer';
+    fbUiRefs.dockSendLabel.className = 'hidden sm:inline';
+    fbUiRefs.dockSendLabel.textContent = 'แจ้งปัญหา / แนะนำ';
+  } else {
+    fbUiRefs.dock.setAttribute('data-fb-mode', 'doctor');
+    fbUiRefs.dock.className = `${keepHidden ? 'hidden ' : ''}fixed z-40 left-3 sm:left-4 right-3 sm:right-auto flex flex-wrap items-center gap-1.5 sm:gap-2 transition-all duration-200`;
+    fbUiRefs.dockSendBtn.className = 'bg-slate-900/90 hover:bg-slate-800 text-white text-[11px] font-semibold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full shadow-lg border border-slate-700 flex items-center space-x-1.5 transition cursor-pointer';
+    fbUiRefs.dockSendLabel.className = 'inline';
+    fbUiRefs.dockSendLabel.innerHTML = '<span class="sm:hidden">แจ้งปัญหา</span><span class="hidden sm:inline">Feedback / แจ้งปัญหา</span>';
+  }
+}
+
+function bindFeedbackDockMobileErgonomics() {
+  if (fbUiRefs.ergonomicsBound) return;
+  fbUiRefs.ergonomicsBound = true;
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('focusin', (e) => {
+      if (!fbUiRefs.isCompactMode) return;
+      const modalClosed = !fbUiRefs.feedbackModal || fbUiRefs.feedbackModal.classList.contains('hidden');
+      if (modalClosed && isFeedbackEditableTarget(e && e.target)) {
+        fbUiRefs.isTypingSuppressed = true;
+        applyFeedbackDockPresentation();
+      }
+    });
+
+    document.addEventListener('focusout', () => {
+      if (!fbUiRefs.isTypingSuppressed) return;
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+      if (!isFeedbackEditableTarget(active)) {
+        fbUiRefs.isTypingSuppressed = false;
+        applyFeedbackDockPresentation();
+      }
+    });
+  }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('scroll', () => {
+      if (!fbUiRefs.isCompactMode || fbUiRefs.isTypingSuppressed || !fbUiRefs.dock) return;
+      if (fbUiRefs.dock.classList.contains('hidden')) return;
+      fbUiRefs.dock.classList.remove('opacity-80');
+      fbUiRefs.dock.classList.add('opacity-35');
+      if (fbUiRefs.scrollDimTimer && typeof clearTimeout === 'function') {
+        clearTimeout(fbUiRefs.scrollDimTimer);
+      }
+      if (typeof setTimeout === 'function') {
+        fbUiRefs.scrollDimTimer = setTimeout(() => {
+          fbUiRefs.scrollDimTimer = null;
+          if (fbUiRefs.dock && fbUiRefs.isCompactMode && !fbUiRefs.isTypingSuppressed) {
+            fbUiRefs.dock.classList.remove('opacity-35');
+            fbUiRefs.dock.classList.add('opacity-80');
+          }
+        }, 700);
+      }
+    }, { passive: true });
+  }
+}
 
 function ensureFeedbackUiMounted() {
   if (fbUiRefs.mounted || typeof document === 'undefined' || !document.body) return;
   fbUiRefs.mounted = true;
 
-  // 1. Doctor Report Bottom-Left Floating Dock
+  // 1. Floating Feedback Dock (Compact bottom-right on CC Selection & Intake Form; Bottom-left on Doctor Dashboard)
   const dock = document.createElement('div');
-  dock.className = 'hidden fixed bottom-4 left-4 z-40 flex items-center space-x-2';
+  dock.className = 'hidden fixed z-40 left-3 sm:left-4 right-3 sm:right-auto flex flex-wrap items-center gap-1.5 sm:gap-2 transition-all duration-200';
+  if (dock.style) dock.style.bottom = 'max(0.75rem, env(safe-area-inset-bottom, 0px))';
   dock.innerHTML = `
-    <button type="button" data-fb="dockSendBtn" onclick="openUserFeedbackModal('doctor_report')"
-      class="bg-slate-900/90 hover:bg-slate-800 text-white text-[11px] font-semibold px-3 py-2 rounded-full shadow-lg border border-slate-700 flex items-center space-x-1.5 transition cursor-pointer">
+    <button type="button" data-fb="dockSendBtn" onclick="openUserFeedbackModalFromDock()"
+      aria-label="แจ้งปัญหา / ส่งคำแนะนำระบบ" title="แจ้งปัญหา / ส่งคำแนะนำระบบ"
+      class="bg-slate-900/90 hover:bg-slate-800 text-white text-[11px] font-semibold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full shadow-lg border border-slate-700 flex items-center space-x-1.5 transition cursor-pointer">
       <span>💬</span>
-      <span>Feedback / แจ้งปัญหา</span>
+      <span data-fb="dockSendLabel">Feedback / แจ้งปัญหา</span>
     </button>
     <button type="button" data-fb="dockAdminBtn" onclick="openFeedbackAdminModal()"
-      class="bg-white/95 hover:bg-slate-50 text-slate-800 text-[11px] font-semibold px-3 py-2 rounded-full shadow-lg border border-slate-300 flex items-center space-x-1.5 transition cursor-pointer">
+      class="bg-white/95 hover:bg-slate-50 text-slate-800 text-[11px] font-semibold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full shadow-lg border border-slate-300 flex items-center space-x-1.5 transition cursor-pointer">
       <span>📋</span>
       <span>ดูตาราง</span>
       <span data-fb="badge" class="hidden bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
@@ -234,8 +380,11 @@ function ensureFeedbackUiMounted() {
   `;
   document.body.appendChild(dock);
   fbUiRefs.dock = dock;
+  fbUiRefs.dockSendBtn = dock.querySelector('[data-fb="dockSendBtn"]');
+  fbUiRefs.dockSendLabel = dock.querySelector('[data-fb="dockSendLabel"]');
   fbUiRefs.dockAdminBtn = dock.querySelector('[data-fb="dockAdminBtn"]');
   fbUiRefs.badge = dock.querySelector('[data-fb="badge"]');
+  bindFeedbackDockMobileErgonomics();
 
   // 2. Doctor Post-Submit Non-Blocking Actionable Toast
   const postToast = document.createElement('div');
@@ -272,7 +421,7 @@ function ensureFeedbackUiMounted() {
       </div>
 
       <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span class="text-sky-900 font-semibold">ตรวจจับบริบทอัตโนมัติ</span>
+        <span data-fb="contextBadge" class="text-sky-900 font-semibold">ตรวจจับบริบทอัตโนมัติ</span>
         <span data-fb="versionBadge" class="font-mono text-[11px] bg-white text-sky-800 border border-sky-200 px-2 py-0.5 rounded-md font-bold">Version: ${APP_SYSTEM_VERSION}</span>
       </div>
 
@@ -309,6 +458,7 @@ function ensureFeedbackUiMounted() {
   `;
   document.body.appendChild(fbModal);
   fbUiRefs.feedbackModal = fbModal;
+  fbUiRefs.contextBadge = fbModal.querySelector('[data-fb="contextBadge"]');
   fbUiRefs.versionBadge = fbModal.querySelector('[data-fb="versionBadge"]');
   fbUiRefs.ccSelect = fbModal.querySelector('[data-fb="ccSelect"]');
   fbUiRefs.categorySelect = fbModal.querySelector('[data-fb="category"]');
@@ -414,10 +564,20 @@ function showDoctorPostSubmitFeedbackToast(ccTitle) {
   }
 }
 
-function openUserFeedbackModal(sourceScreen = 'doctor_report') {
+function openUserFeedbackModalFromDock() {
+  return openUserFeedbackModal('auto');
+}
+
+function openUserFeedbackModal(sourceScreen = 'auto') {
   ensureFeedbackUiMounted();
   dismissDoctorPostSubmitFeedbackToast();
   const ctx = resolveFeedbackContext(sourceScreen);
+  if (fbUiRefs.contextBadge) {
+    const roleLblMap = { patient: 'ผู้ป่วย', doctor: 'แพทย์', admin: 'Admin', system: 'ระบบ' };
+    const roleLbl = roleLblMap[ctx.sourceRole] || 'แพทย์';
+    const screenLbl = FEEDBACK_SCREEN_LABELS[ctx.sourceScreen] || ctx.sourceScreen;
+    fbUiRefs.contextBadge.textContent = `ตรวจจับบริบทอัตโนมัติ: ${roleLbl} • ${screenLbl}`;
+  }
   if (fbUiRefs.versionBadge) fbUiRefs.versionBadge.textContent = `Version: ${APP_SYSTEM_VERSION}`;
   if (fbUiRefs.sourceScreenInput) fbUiRefs.sourceScreenInput.value = ctx.sourceScreen;
   if (fbUiRefs.sourceRoleInput) fbUiRefs.sourceRoleInput.value = ctx.sourceRole;
@@ -433,6 +593,8 @@ function openUserFeedbackModal(sourceScreen = 'doctor_report') {
 
 function closeUserFeedbackModal() {
   if (fbUiRefs.feedbackModal) fbUiRefs.feedbackModal.classList.add('hidden');
+  fbUiRefs.isTypingSuppressed = false;
+  applyFeedbackDockPresentation();
 }
 
 function submitUserFeedbackForm() {
@@ -467,8 +629,8 @@ function submitUserFeedbackForm() {
   return saved;
 }
 
-function getFilteredFeedbackRecords() {
-  const list = loadFeedbackRecords();
+function getFilteredFeedbackRecords(preloadedList) {
+  const list = Array.isArray(preloadedList) ? preloadedList : loadFeedbackRecords();
   const ccVal = fbUiRefs.filterCc ? fbUiRefs.filterCc.value : 'all';
   const verVal = fbUiRefs.filterVersion ? fbUiRefs.filterVersion.value : 'all';
   const stVal = fbUiRefs.filterStatus ? fbUiRefs.filterStatus.value : 'all';
@@ -502,7 +664,7 @@ function renderFeedbackAdminTable() {
     fbUiRefs.filterVersion.value = versions.includes(prevVer) ? prevVer : 'all';
   }
 
-  const rows = getFilteredFeedbackRecords();
+  const rows = getFilteredFeedbackRecords(all);
   if (fbUiRefs.adminCountLabel) {
     fbUiRefs.adminCountLabel.textContent = `แสดง ${rows.length} จากทั้งหมด ${all.length} รายการ`;
   }
@@ -530,6 +692,8 @@ function renderFeedbackAdminTable() {
     const ccCode = fbEscapeHtml(r.cc_id || 'system_general');
     const catLabel = fbEscapeHtml(FEEDBACK_CATEGORY_LABELS[r.category] || r.category || '');
     const roleTag = roleBadgeMap[r.source_role] || roleBadgeMap.doctor;
+    const screenLabel = FEEDBACK_SCREEN_LABELS[r.source_screen] ? fbEscapeHtml(FEEDBACK_SCREEN_LABELS[r.source_screen]) : '';
+    const screenTag = screenLabel ? `<span class="bg-slate-100 text-slate-600 text-[10px] font-medium px-1.5 py-0.5 rounded">${screenLabel}</span>` : '';
     const msgHtml = fbEscapeHtml(r.message || '').replace(/\n/g, '<br>');
     const statusOpts = ['new', 'acknowledged', 'resolved'].map(st =>
       `<option value="${st}"${r.status === st ? ' selected' : ''}>${fbEscapeHtml(FEEDBACK_STATUS_LABELS[st])}</option>`
@@ -546,6 +710,7 @@ function renderFeedbackAdminTable() {
         <td class="py-2.5 px-3 text-slate-800">
           <div class="flex flex-wrap items-center gap-1.5 mb-1">
             ${roleTag}
+            ${screenTag}
             <span class="bg-slate-100 text-slate-700 text-[10px] font-medium px-1.5 py-0.5 rounded">${catLabel}</span>
           </div>
           <div class="leading-relaxed">${msgHtml}</div>
@@ -621,20 +786,30 @@ function syncFeedbackDockVisibility() {
   if (typeof document === 'undefined') return;
   const view = typeof currentView !== 'undefined' ? currentView : '';
   const role = typeof currentUserRole !== 'undefined' ? currentUserRole : 'doctor';
-  const showDock = view === 'doctor' && role !== 'patient';
-  const isAdmin = role === 'admin';
+  const showCompactDock = (view === 'landing' || view === 'patient');
+  const showDoctorDock = (view === 'doctor' && role !== 'patient');
+  const showDock = showCompactDock || showDoctorDock;
+  const isAdminOnDoctorView = (view === 'doctor' && role === 'admin');
+
+  fbUiRefs.isTypingSuppressed = false;
+  fbUiRefs.isCompactMode = showCompactDock;
 
   if (showDock) ensureFeedbackUiMounted();
   if (fbUiRefs.dock) {
-    fbUiRefs.dock.classList.toggle('hidden', !showDock);
+    applyFeedbackDockPresentation(!showDock);
   }
   if (fbUiRefs.dockAdminBtn) {
-    fbUiRefs.dockAdminBtn.classList.toggle('hidden', !isAdmin);
+    fbUiRefs.dockAdminBtn.classList.toggle('hidden', !isAdminOnDoctorView);
   }
   if (fbUiRefs.badge) {
-    const newCount = loadFeedbackRecords().filter(r => r && r.status === 'new').length;
-    fbUiRefs.badge.textContent = String(newCount);
-    fbUiRefs.badge.classList.toggle('hidden', !isAdmin || newCount <= 0);
+    if (!isAdminOnDoctorView) {
+      fbUiRefs.badge.textContent = '0';
+      fbUiRefs.badge.classList.add('hidden');
+    } else {
+      const newCount = loadFeedbackRecords().filter(r => r && r.status === 'new').length;
+      fbUiRefs.badge.textContent = String(newCount);
+      fbUiRefs.badge.classList.toggle('hidden', newCount <= 0);
+    }
   }
 }
 
@@ -643,11 +818,13 @@ function syncFeedbackDockVisibility() {
   Object.assign(globalObj, {
     APP_SYSTEM_VERSION,
     FEEDBACK_STORAGE_KEY,
+    FEEDBACK_SCREEN_LABELS,
     loadFeedbackRecords,
     saveFeedbackRecord,
     updateFeedbackRecordStatus,
     resolveFeedbackContext,
     openUserFeedbackModal,
+    openUserFeedbackModalFromDock,
     closeUserFeedbackModal,
     submitUserFeedbackForm,
     openFeedbackAdminModal,

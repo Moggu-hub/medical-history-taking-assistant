@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 
 // CORE ENGINE (core_engine.js) — LOCKED UNDER CORE SYSTEM FREEZE
@@ -31,7 +33,6 @@
 // (Security & Universal Date/Time Utilities live in clinical_knowledge_core.js)
 // =========================================================================
 const DB_STORAGE_KEY = 'medhistory_patients_v16';
-const AI_KEY_STORAGE = 'medhistory_ai_api_key_v1';
 
 // Canonical Registry of Active Chief Complaints (shared with clinical_knowledge_core.js; dynamically populated for unlimited CCs)
 Object.assign(CC_REGISTRY, {
@@ -180,14 +181,14 @@ function resolveCcTitleTh(ccIdOrCode) {
   if (!ccIdOrCode) return '';
   const reg = ensureCcRegistryEntry(ccIdOrCode);
   if (reg && reg.titleTh) return reg.titleTh;
-  const ccEntry = typeof CHIEF_COMPLAINTS !== 'undefined'
-    ? CHIEF_COMPLAINTS.find(c => c.id === ccIdOrCode || c.schemaCode === ccIdOrCode)
-    : null;
+  const ccEntry = typeof getCcEntry === 'function'
+    ? getCcEntry(ccIdOrCode)
+    : (typeof CHIEF_COMPLAINTS !== 'undefined' ? CHIEF_COMPLAINTS.find(c => c.id === ccIdOrCode || c.schemaCode === ccIdOrCode) : null);
   return ccEntry ? ccEntry.titleTh : '';
 }
 
 if (typeof CC_MODULES !== 'undefined') {
-  Object.values(CC_MODULES).forEach(mod => { if (mod && mod.id) ensureCcRegistryEntry(mod.id); });
+  new Set(Object.values(CC_MODULES)).forEach(mod => { if (mod && mod.id) ensureCcRegistryEntry(mod.id); });
 }
 
 function sanitizePatientRecord(p) {
@@ -230,6 +231,44 @@ function sanitizePatientRecord(p) {
 }
 
 let patientDatabase = [];
+const _patientIndexMap = new Map();
+function getPatientById(id) {
+  if (!id || !Array.isArray(patientDatabase)) return null;
+  const cachedIdx = _patientIndexMap.get(id);
+  if (cachedIdx !== undefined) {
+    const hit = patientDatabase[cachedIdx];
+    if (hit && hit.id === id) return hit;
+  }
+  _patientIndexMap.clear();
+  let found = null;
+  for (let i = 0; i < patientDatabase.length; i++) {
+    const p = patientDatabase[i];
+    if (p && p.id) {
+      _patientIndexMap.set(p.id, i);
+      if (p.id === id) found = p;
+    }
+  }
+  return found;
+}
+const QUEUE_NUM_COLLATOR = (typeof Intl !== 'undefined' && Intl.Collator) ? new Intl.Collator(undefined, { numeric: true }) : null;
+let _debouncedSaveTimer = null;
+function flushPendingSaveDatabase() {
+  if (_debouncedSaveTimer) {
+    clearTimeout(_debouncedSaveTimer);
+    _debouncedSaveTimer = null;
+    saveDatabase();
+  }
+}
+function scheduleDebouncedSaveDatabase(delayMs = 300) {
+  if (_debouncedSaveTimer) clearTimeout(_debouncedSaveTimer);
+  _debouncedSaveTimer = setTimeout(() => {
+    _debouncedSaveTimer = null;
+    saveDatabase();
+  }, delayMs);
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('beforeunload', flushPendingSaveDatabase);
+}
 let activePatientId = null;
 let currentQueueFilter = 'waiting'; // 'waiting' or 'completed'
 let currentView = 'doctor'; // 'landing' | 'patient' | 'patientStatus' | 'doctor'
@@ -256,6 +295,12 @@ let activeQrQueuePass = {
 let editingPatientId = null; // Non-null when Patient or Doctor is editing an existing patient's history
 let lastSubmittedPatientId = null; // Tracks the patient submitted in the current Patient QR session
 
+function serializeDatabaseJson() {
+  return JSON.stringify(patientDatabase, (key, val) => (
+    (key === 'rapidHpi' || key === 'narrativeHpi' || key === 'medicalJson') ? undefined : val
+  ));
+}
+
 // Initialize Database from localStorage or Seeds (from clinical_knowledge.js)
 function initDatabase() {
   const stored = localStorage.getItem(DB_STORAGE_KEY);
@@ -264,7 +309,8 @@ function initDatabase() {
       const parsed = JSON.parse(stored);
       if (Array.isArray(parsed) && parsed.length > 0) {
         patientDatabase = parsed.map(sanitizePatientRecord);
-        saveDatabase();
+        const nextSerialized = serializeDatabaseJson();
+        if (nextSerialized !== stored) localStorage.setItem(DB_STORAGE_KEY, nextSerialized);
       } else {
         patientDatabase = getSeedPatients().map(sanitizePatientRecord);
         saveDatabase();
@@ -285,10 +331,11 @@ function initDatabase() {
 }
 
 function saveDatabase() {
-  const serialized = JSON.stringify(patientDatabase, (key, val) => (
-    (key === 'rapidHpi' || key === 'narrativeHpi' || key === 'medicalJson') ? undefined : val
-  ));
-  localStorage.setItem(DB_STORAGE_KEY, serialized);
+  if (_debouncedSaveTimer) {
+    clearTimeout(_debouncedSaveTimer);
+    _debouncedSaveTimer = null;
+  }
+  localStorage.setItem(DB_STORAGE_KEY, serializeDatabaseJson());
   updateTopCounter();
 }
 
@@ -322,14 +369,20 @@ function executeResetDatabase() {
   saveDatabase();
   renderQueueCards();
   renderDoctorDashboard();
-  showToast(`รีเซ็ตข้อมูลและคืนค่าเริ่มต้น (${patientDatabase.length} เคสทดสอบ ครบทั้ง 11 อาการสำคัญ) สำเร็จแล้ว`);
+  const activeCcCount = typeof CHIEF_COMPLAINTS !== 'undefined' ? CHIEF_COMPLAINTS.filter(c => c.active).length : 50;
+  showToast(`รีเซ็ตข้อมูลและคืนค่าเริ่มต้น (${patientDatabase.length} เคสทดสอบ ครบทั้ง ${activeCcCount} อาการสำคัญ) สำเร็จแล้ว`);
 }
 
 function updateTopCounter() {
-  const waitingCount = patientDatabase.filter(p => p.status === 'waiting').length;
+  let waitingCount = 0;
+  let completedCount = 0;
+  for (let i = 0; i < patientDatabase.length; i++) {
+    const st = patientDatabase[i]?.status;
+    if (st === 'waiting') waitingCount++;
+    else if (st === 'completed') completedCount++;
+  }
   const badgeWaiting = document.getElementById('badgeCountWaiting');
   if (badgeWaiting) badgeWaiting.textContent = waitingCount;
-  const completedCount = patientDatabase.filter(p => p.status === 'completed').length;
   const badgeCompleted = document.getElementById('badgeCountCompleted');
   if (badgeCompleted) badgeCompleted.textContent = completedCount;
 }
@@ -429,7 +482,7 @@ function updateRoleUiState() {
     const qSpan = document.getElementById('headerQrQueueNo');
     if (qSpan) qSpan.textContent = activeQrQueuePass.queue_number;
   }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  scheduleLucideRefresh();
 }
 
 function openStaffLoginModal(targetRole = 'doctor') {
@@ -446,7 +499,7 @@ function openStaffLoginModal(targetRole = 'doctor') {
     }
     const passInp = document.getElementById('staffPasswordInput');
     if (passInp) passInp.value = '';
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    scheduleLucideRefresh();
   }
 }
 
@@ -635,7 +688,7 @@ function simulateScanTicketOnThisDevice() {
 // =========================================================================
 function renderPatientStatusView() {
   const patientId = lastSubmittedPatientId || activePatientId;
-  const patient = patientDatabase.find(p => p.id === patientId);
+  const patient = getPatientById(patientId);
   if (!patient) return;
 
   const qEl = document.getElementById('statusViewQueueNo');
@@ -800,7 +853,7 @@ function startDoctorGuidedNewIntake() {
 
 function startChangePatientCc(patientId) {
   const targetId = patientId || lastSubmittedPatientId || activePatientId;
-  const patient = patientDatabase.find(p => p.id === targetId);
+  const patient = getPatientById(targetId);
   if (patient) {
     editingPatientId = patient.id;
   }
@@ -811,7 +864,7 @@ function startChangePatientCc(patientId) {
 // Start editing an existing patient's history in the Guided Form (works for both Patient and Doctor!)
 function startEditPatientHistory(patientId) {
   const targetId = patientId || (currentUserRole === 'patient' ? lastSubmittedPatientId : activePatientId);
-  const patient = patientDatabase.find(p => p.id === targetId);
+  const patient = getPatientById(targetId);
   if (!patient) {
     showToast('⚠️ ไม่พบข้อมูลผู้ป่วยที่ต้องการแก้ไข');
     return;
@@ -844,7 +897,7 @@ function setMultiCheckboxes(name, valuesArray, otherChkId, otherWrapId, otherTex
     if (otherWrapId) toggleBranch(otherWrapId, true);
     if (otherTextId) {
       const txt = document.getElementById(otherTextId);
-      if (txt) txt.value = otherItem.replace(/^อื่นๆ:s*/, '');
+      if (txt) txt.value = otherItem.replace(/^อื่นๆ:\s*/, '');
     }
   }
 }
@@ -1133,7 +1186,9 @@ function renderQueueCards() {
     const aRf = rfFlagMap.get(a.id) ? 1 : 0;
     const bRf = rfFlagMap.get(b.id) ? 1 : 0;
     if (aRf !== bRf) return bRf - aRf;
-    return (a.queue_number || '').localeCompare(b.queue_number || '', undefined, { numeric: true });
+    return QUEUE_NUM_COLLATOR
+      ? QUEUE_NUM_COLLATOR.compare(a.queue_number || '', b.queue_number || '')
+      : (a.queue_number || '').localeCompare(b.queue_number || '', undefined, { numeric: true });
   });
 
   container.innerHTML = filtered.map(p => {
@@ -1178,6 +1233,7 @@ function renderQueueCards() {
 }
 
 function selectPatient(patientId) {
+  flushPendingSaveDatabase();
   activePatientId = patientId;
   renderQueueCards();
   renderDoctorDashboard();
@@ -1187,7 +1243,7 @@ function selectPatient(patientId) {
 // COMPLETE & CLOSE CASE
 // =========================================================================
 function confirmCloseActiveCase() {
-  const patient = patientDatabase.find(p => p.id === activePatientId);
+  const patient = getPatientById(activePatientId);
   if (!patient) return;
   document.getElementById('closeCaseModalMsg').textContent = `ยืนยันการบันทึกประวัติและปิดเคส [${patient.queue_number} : ${patient.name}] หรือไม่? เมื่อปิดเคสแล้ว ผู้ป่วยรายนี้จะถูกนำออกจากรายการรอตรวจ`;
   document.getElementById('closeCaseModal').classList.remove('hidden');
@@ -1199,7 +1255,8 @@ function hideCloseCaseModal() {
 
 function executeCloseActiveCase() {
   hideCloseCaseModal();
-  const patient = patientDatabase.find(p => p.id === activePatientId);
+  flushPendingSaveDatabase();
+  const patient = getPatientById(activePatientId);
   if (!patient) return;
 
   patient.status = 'completed';
@@ -1220,7 +1277,8 @@ function executeCloseActiveCase() {
 }
 
 function executeReopenActiveCase() {
-  const patient = patientDatabase.find(p => p.id === activePatientId);
+  flushPendingSaveDatabase();
+  const patient = getPatientById(activePatientId);
   if (!patient) return;
 
   patient.status = 'waiting';
@@ -1256,17 +1314,17 @@ function toggleDoctorAddendumSection(forceState) {
     btnIcon.setAttribute('data-lucide', 'chevron-up');
   } else {
     fields.classList.add('hidden');
-    const patient = patientDatabase.find(p => p.id === activePatientId);
+    const patient = getPatientById(activePatientId);
     const notes = patient?.doctor_notes || {};
     const hasNotes = Boolean(notes.additional_hpi || notes.physical_exam || notes.preliminary_dx || notes.plan);
     btnText.textContent = hasNotes ? 'แก้ไขบันทึกเพิ่มเติม (มีบันทึกแล้ว)' : 'เปิดบันทึกเพิ่มเติม';
     btnIcon.setAttribute('data-lucide', 'chevron-down');
   }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  scheduleLucideRefresh();
 }
 
 function handleDoctorAddendumChange() {
-  const patient = patientDatabase.find(p => p.id === activePatientId);
+  const patient = getPatientById(activePatientId);
   if (!patient) return;
 
   if (!patient.doctor_notes) patient.doctor_notes = {};
@@ -1275,16 +1333,19 @@ function handleDoctorAddendumChange() {
   patient.doctor_notes.preliminary_dx = document.getElementById('doctorPrelimDx').value;
   patient.doctor_notes.plan = document.getElementById('doctorPlan').value;
 
-  saveDatabase();
+  scheduleDebouncedSaveDatabase(300);
   updateDoctorTextAndJsonOutputs(patient);
 
   const ind = document.getElementById('saveStatusIndicator');
-  if (ind) ind.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 mr-1"></i> บันทึกแล้ว';
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (ind && (!ind.dataset || ind.dataset.saved !== '1')) {
+    ind.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 mr-1"></i> บันทึกแล้ว';
+    if (ind.dataset) ind.dataset.saved = '1';
+    scheduleLucideRefresh();
+  }
 }
 
 function handleDirectNoteEdit(format) {
-  const patient = patientDatabase.find(p => p.id === activePatientId);
+  const patient = getPatientById(activePatientId);
   if (!patient) return;
 
   if (format === 'rapid') {
@@ -1292,7 +1353,7 @@ function handleDirectNoteEdit(format) {
   } else {
     patient.custom_narrative_note = document.getElementById('narrativeTextView').value;
   }
-  saveDatabase();
+  scheduleDebouncedSaveDatabase(300);
 }
 
 // =========================================================================
@@ -1335,7 +1396,8 @@ function setDeviceViewportSimulator(mode) {
     else if (currentSimulatedViewport === 'tablet') document.body.classList.add('sim-viewport-tablet');
   }
 
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 let currentDoctorMobileTab = 'note';
@@ -1355,7 +1417,8 @@ function switchDoctorMobileTab(tab) {
     if (textCol) { textCol.classList.toggle('hidden', !isNote); textCol.classList.toggle('block', isNote); }
     if (addendumCard) addendumCard.classList.toggle('hidden', !isNote);
   }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 let isJsonDevViewerOpen = false;
@@ -1374,7 +1437,8 @@ function toggleJsonDevViewer(forceState) {
     if (jsonCol) { jsonCol.classList.add('hidden'); jsonCol.classList.remove('lg:block', 'lg:col-span-5'); }
     if (btnText) btnText.textContent = 'เปิดแสดง JSON (สำหรับ Dev)';
   }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 // =========================================================================
@@ -1474,10 +1538,14 @@ function selectChiefComplaint(id, isActive) {
   }
 }
 
+let _lastActiveCcSectionId = null;
+
 function setPatientFormChiefComplaint(ccId) {
   const reg = ensureCcRegistryEntry(ccId);
   if (!reg) {
-    const found = typeof CHIEF_COMPLAINTS !== 'undefined' ? CHIEF_COMPLAINTS.find(c => c.id === ccId || c.schemaCode === ccId) : null;
+    const found = typeof getCcEntry === 'function'
+      ? getCcEntry(ccId)
+      : (typeof CHIEF_COMPLAINTS !== 'undefined' ? CHIEF_COMPLAINTS.find(c => c.id === ccId || c.schemaCode === ccId) : null);
     showToast(`กำลังพัฒนาแบบประเมิน: ${found ? found.titleTh : ccId} (โปรดแจ้งเจ้าหน้าที่พยาบาลจุดคัดกรอง)`);
     return false;
   }
@@ -1485,26 +1553,32 @@ function setPatientFormChiefComplaint(ccId) {
   const dynMod = typeof getCcModule === 'function' ? getCcModule(ccId) : null;
 
   ensureCcMounted(dynMod || ccId);
-  initUniversalDateTimeInputs();
+  const activeSec = document.getElementById(reg.sectionId);
+  initUniversalDateTimeInputs(activeSec || document);
   currentPatientFormCC = ccId;
 
-  Object.values(CC_REGISTRY).forEach(entry => {
-    const sec = document.getElementById(entry.sectionId);
-    if (sec) {
-      if (entry.formId === ccId) sec.classList.remove('hidden');
-      else sec.classList.add('hidden');
+  if (_lastActiveCcSectionId && _lastActiveCcSectionId !== reg.sectionId) {
+    const prevSec = document.getElementById(_lastActiveCcSectionId);
+    if (prevSec) prevSec.classList.add('hidden');
+  } else if (!_lastActiveCcSectionId) {
+    const seenSectionIds = new Set();
+    Object.values(CC_REGISTRY).forEach(entry => {
+      if (entry && entry.sectionId) seenSectionIds.add(entry.sectionId);
+    });
+    if (typeof CC_MODULES !== 'undefined') {
+      new Set(Object.values(CC_MODULES)).forEach(mod => {
+        if (mod && mod.sectionDomId) seenSectionIds.add(mod.sectionDomId);
+      });
     }
-  });
-  if (typeof CC_MODULES !== 'undefined') {
-    Object.values(CC_MODULES).forEach(mod => {
-      if (!mod || !mod.sectionDomId) return;
-      const sec = document.getElementById(mod.sectionDomId);
-      if (sec) {
-        if (mod.id === ccId) sec.classList.remove('hidden');
-        else sec.classList.add('hidden');
-      }
+    seenSectionIds.forEach(secId => {
+      if (secId === reg.sectionId) return;
+      const sec = document.getElementById(secId);
+      if (sec) sec.classList.add('hidden');
     });
   }
+  if (activeSec) activeSec.classList.remove('hidden');
+  _lastActiveCcSectionId = reg.sectionId;
+  if (typeof syncCcTopBanners === 'function') syncCcTopBanners(ccId);
 
   const headerTitleTh = document.getElementById('patientFormHeaderTitleTh');
   const headerTitleEn = document.getElementById('patientFormHeaderTitleEn');
@@ -2015,7 +2089,8 @@ function handlePatientSubmit(e) {
     }
 
     // Check if we are updating an existing patient record (Patient self-edit or Doctor Guided Edit)
-    const existingPatient = editingPatientId ? patientDatabase.find(p => p.id === editingPatientId) : null;
+    flushPendingSaveDatabase();
+    const existingPatient = editingPatientId ? getPatientById(editingPatientId) : null;
 
     const nextQueueNum = patientDatabase.length + 40;
     const queueNumber = existingPatient
@@ -2164,6 +2239,7 @@ function handlePatientSubmit(e) {
       newPatient.gender = activeQrQueuePass.gender;
     }
     updateDoctorTextAndJsonOutputs(newPatient);
+    if (currentUserRole !== 'patient') _skipNextDashboardOutputRecalcId = newPatient.id;
 
     const wasEditing = Boolean(existingPatient);
     if (wasEditing) {
@@ -2207,12 +2283,14 @@ function handlePatientSubmit(e) {
 // =========================================================================
 // 9. RENDER ACTIVE PATIENT IN DOCTOR DASHBOARD (OWASP XSS-SAFE)
 // =========================================================================
+let _skipNextDashboardOutputRecalcId = null;
+
 function renderDoctorDashboard() {
   const workspace = document.getElementById('activePatientWorkspace');
   const emptyNotice = document.getElementById('emptyQueueNotice');
   if (!workspace || !emptyNotice) return;
 
-  const patient = patientDatabase.find(p => p.id === activePatientId);
+  const patient = getPatientById(activePatientId);
 
   if (!patient) {
     workspace.classList.add('hidden');
@@ -2437,8 +2515,13 @@ function renderDoctorDashboard() {
     }
   }
 
-  // 4. Update Outputs
-  updateDoctorTextAndJsonOutputs(patient);
+  // 4. Update Outputs (skip duplicate calculation immediately after Doctor form submission)
+  if (_skipNextDashboardOutputRecalcId === patient.id) {
+    _skipNextDashboardOutputRecalcId = null;
+  } else {
+    _skipNextDashboardOutputRecalcId = null;
+    updateDoctorTextAndJsonOutputs(patient);
+  }
 }
 
 
@@ -2559,7 +2642,7 @@ function copyJsonOutput() {
 }
 
 function downloadJsonFile() {
-  const patient = patientDatabase.find(p => p.id === activePatientId);
+  const patient = getPatientById(activePatientId);
   const jsonText = document.getElementById('jsonViewer')?.textContent || '';
   const blob = new Blob([jsonText], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -2573,14 +2656,18 @@ function downloadJsonFile() {
   showToast('ดาวน์โหลดไฟล์ JSON เรียบร้อย!');
 }
 
+let _toastHideTimer = null;
+
 function showToast(message) {
   const toast = document.getElementById('toastNotification');
   const msg = document.getElementById('toastMsg');
   if (!toast || !msg) return;
+  if (_toastHideTimer) clearTimeout(_toastHideTimer);
   msg.textContent = message;
   toast.classList.remove('translate-y-24', 'opacity-0');
   toast.classList.add('translate-y-0', 'opacity-100');
-  setTimeout(() => {
+  _toastHideTimer = setTimeout(() => {
+    _toastHideTimer = null;
     toast.classList.remove('translate-y-0', 'opacity-100');
     toast.classList.add('translate-y-24', 'opacity-0');
   }, 2500);

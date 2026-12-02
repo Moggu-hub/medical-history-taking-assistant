@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // DUAL-MODE STORAGE ADAPTER, ZERO-DISRUPTION AUTO-TTL & CENTRALIZED AI PROXY: storage_adapter.js
 // รองรับทั้งโหมด REST API (Phase 1 VPS / Phase 2 On-Premise รพ.) และ Local Browser Fallback
@@ -149,6 +151,10 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
           adapterMode = 'server';
           serverDbEngine = health.db || 'sqlite';
           serverReachableChecked = true;
+          if (health.hospital && typeof setHospitalConfig === 'function') {
+            setHospitalConfig(health.hospital);
+            if (typeof applyHospitalBrandingToDom === 'function') applyHospitalBrandingToDom();
+          }
 
           const [patientsRes, aiCfgRes] = await Promise.allSettled([
             apiFetchJson('/api/patients', { method: 'GET' }, 2500),
@@ -191,9 +197,12 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
     async syncPatientToServer(patient) {
       if (adapterMode !== 'server' || !patient || !patient.id) return false;
       try {
+        const outbound = (typeof attachSystemLogTelemetryToPatientPayload === 'function')
+          ? attachSystemLogTelemetryToPatientPayload(patient)
+          : patient;
         await apiFetchJson('/api/patients', {
           method: 'POST',
-          body: JSON.stringify(patient)
+          body: JSON.stringify(outbound)
         }, 2500);
         return true;
       } catch (_) {
@@ -302,6 +311,82 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
         headers: { 'X-ER-Role': isAdmin ? 'admin' : 'doctor' },
         body: JSON.stringify(payload || {})
       }, 90000);
+    },
+
+    // --- System Logs & Admin Analytics API Methods (Zero-PHI) ---
+    async postSystemLog(payload, { useBeacon = false } = {}) {
+      if (adapterMode !== 'server' || !isHttpOrigin() || !payload) return false;
+      try {
+        const bodyStr = JSON.stringify(payload);
+        if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          const ok = navigator.sendBeacon('/api/logs', new Blob([bodyStr], { type: 'application/json' }));
+          if (ok) return true;
+        }
+        await apiFetchJson('/api/logs', {
+          method: 'POST',
+          body: bodyStr,
+          keepalive: Boolean(useBeacon)
+        }, 2500);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    },
+
+    async fetchSystemLogs(filters = {}) {
+      if (adapterMode !== 'server') return null;
+      const qs = new URLSearchParams();
+      ['from', 'to', 'shift', 'cc_id', 'role', 'event_type', 'limit', 'offset'].forEach(k => {
+        if (filters[k] !== undefined && filters[k] !== null && filters[k] !== '' && filters[k] !== 'all') {
+          qs.set(k, String(filters[k]));
+        }
+      });
+      const qStr = qs.toString();
+      return apiFetchJson(`/api/logs${qStr ? `?${qStr}` : ''}`, {
+        method: 'GET',
+        headers: { 'X-ER-Role': 'admin' }
+      }, 4000);
+    },
+
+    async fetchSystemLogsSummary(filters = {}) {
+      if (adapterMode !== 'server') return null;
+      const qs = new URLSearchParams();
+      ['from', 'to', 'shift', 'cc_id', 'role', 'event_type'].forEach(k => {
+        if (filters[k] !== undefined && filters[k] !== null && filters[k] !== '' && filters[k] !== 'all') {
+          qs.set(k, String(filters[k]));
+        }
+      });
+      const qStr = qs.toString();
+      return apiFetchJson(`/api/logs/summary${qStr ? `?${qStr}` : ''}`, {
+        method: 'GET',
+        headers: { 'X-ER-Role': 'admin' }
+      }, 4000);
+    },
+
+    async exportSystemLogsCsv(filters = {}) {
+      if (adapterMode !== 'server' || typeof fetch !== 'function') return null;
+      const qs = new URLSearchParams();
+      qs.set('type', filters.type === 'raw' ? 'raw' : 'summary');
+      ['from', 'to', 'shift', 'cc_id', 'role', 'event_type'].forEach(k => {
+        if (filters[k] !== undefined && filters[k] !== null && filters[k] !== '' && filters[k] !== 'all') {
+          qs.set(k, String(filters[k]));
+        }
+      });
+      const resp = await fetch(`/api/logs/export.csv?${qs.toString()}`, {
+        method: 'GET',
+        headers: { 'X-ER-Role': 'admin' }
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return resp.text();
+    },
+
+    async cleanupSystemLogsOnServer(payload = {}) {
+      if (adapterMode !== 'server') return null;
+      return apiFetchJson('/api/logs/cleanup', {
+        method: 'POST',
+        headers: { 'X-ER-Role': 'admin' },
+        body: JSON.stringify(payload || {})
+      }, 4000);
     }
   };
 
@@ -358,7 +443,9 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
           if (closedPt) {
             adapter.patchPatientStatusOnServer(closingId, {
               status: 'completed',
-              completed_at: closedPt.completed_at || new Date().toISOString()
+              completed_at: closedPt.completed_at || new Date().toISOString(),
+              cc_id: closedPt.chief_complaint || 'system_general',
+              esi_level: closedPt.esi_level ?? null
             });
           }
         }
@@ -370,9 +457,12 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
         const reopenId = typeof activePatientId !== 'undefined' ? activePatientId : null;
         _origReopenCase();
         if (adapterMode === 'server' && reopenId) {
+          const reopenPt = typeof patientDatabase !== 'undefined' ? patientDatabase.find(p => p.id === reopenId) : null;
           adapter.patchPatientStatusOnServer(reopenId, {
             status: 'waiting',
-            completed_at: null
+            completed_at: null,
+            cc_id: reopenPt?.chief_complaint || 'system_general',
+            esi_level: reopenPt?.esi_level ?? null
           });
         }
       };
@@ -407,7 +497,8 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
             ? `<span class="inline-flex items-center text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold text-[10px]"><i data-lucide="shield-check" class="w-3 h-3 mr-1"></i> API Key พร้อมใช้งาน (${sourceLabel})</span>`
             : '<span class="inline-flex items-center text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full font-semibold text-[10px]"><i data-lucide="key-round" class="w-3 h-3 mr-1"></i> ยังไม่ตั้งค่า API Key (ส่วนกลาง)</span>';
         }
-        if (typeof lucide !== 'undefined') lucide.createIcons();
+        if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+        else if (typeof lucide !== 'undefined') lucide.createIcons();
       };
     }
 
@@ -574,14 +665,16 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
             setAiStatusMessage('❌ ยังไม่ได้ตั้งค่า API Key — กรุณาติดต่อ Admin เพื่อตั้งค่า API Key ในมุมมองผู้ดูแลระบบ (Admin)', 'error');
           }
           if (typeof showToast === 'function') showToast('⚠️ ยังไม่ได้ตั้งค่า API Key กรุณาติดต่อ Admin');
-          if (typeof lucide !== 'undefined') lucide.createIcons();
+          if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+        else if (typeof lucide !== 'undefined') lucide.createIcons();
           return null;
         }
 
         if (typeof setAiStatusMessage === 'function') {
           setAiStatusMessage('⏳ กำลังส่งข้อมูลเคสไปยังโมเดล AI ผ่านเซิร์ฟเวอร์กลาง กรุณารอสักครู่...', 'loading');
         }
-        if (typeof lucide !== 'undefined') lucide.createIcons();
+        if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+        else if (typeof lucide !== 'undefined') lucide.createIcons();
         return runDirectAiConsultation();
       };
     }
@@ -616,7 +709,12 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
 
         const payload = {
           promptText,
-          systemInstruction: templates.systemInstruction
+          systemInstruction: templates.systemInstruction,
+          cc_id: patient.chief_complaint || 'system_general',
+          cc_title: patient.chief_complaint_title || '',
+          encounter_id: patient.id || '',
+          session_id: (typeof getSystemLogSessionId === 'function' ? getSystemLogSessionId() : ''),
+          device_type: (typeof detectSystemLogDeviceType === 'function' ? detectSystemLogDeviceType() : 'desktop')
         };
         if (isAdmin) {
           payload.provider = cfg.provider;
@@ -690,4 +788,6 @@ function purgeExpiredCompletedRecords(list, ttlHours = DEFAULT_COMPLETED_TTL_HOU
       };
     }
   }
+  if (typeof installHospitalConfigRuntimeHooks === 'function') installHospitalConfigRuntimeHooks();
+  if (typeof applyHospitalBrandingToDom === 'function') applyHospitalBrandingToDom();
 })();

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // ============================================================================
 // server/ai_proxy.js — Centralized Encrypted AI Key Store & Server-Side AI Proxy
 // Allows Admin to configure the API key ONCE from any device; every Doctor on
@@ -125,12 +127,17 @@ function createAiProxy(db, options = {}) {
     }
   }
 
+  const UNSET = Symbol('unset');
+  let _cachedGatewayRow = UNSET;
+  let _cachedTemplates = UNSET;
+
   function getEnvFallbackApiKey() {
     const k = String(options.envApiKey ?? process.env.AI_API_KEY ?? process.env.GEMINI_API_KEY ?? '').trim();
     return k.startsWith('Bearer ') ? k.slice(7).trim() : k;
   }
 
   async function resolveStoredGatewayRow() {
+    if (_cachedGatewayRow !== UNSET) return _cachedGatewayRow;
     const row = await db.getAppSetting(SETTINGS_KEY_AI_GATEWAY);
     const val = (row && row.value && typeof row.value === 'object') ? row.value : {};
     const provider = String(val.provider || DEFAULT_GATEWAY_CONFIG.provider).trim() || DEFAULT_GATEWAY_CONFIG.provider;
@@ -142,7 +149,7 @@ function createAiProxy(db, options = {}) {
       model = DEFAULT_GATEWAY_CONFIG.model;
     }
     const dbApiKey = val.encryptedApiKey ? decryptSecret(val.encryptedApiKey) : '';
-    return {
+    _cachedGatewayRow = {
       provider,
       endpoint,
       model,
@@ -150,19 +157,28 @@ function createAiProxy(db, options = {}) {
       dbApiKey,
       updatedAt: row?.updated_at || null
     };
+    return _cachedGatewayRow;
   }
 
   async function resolveStoredTemplates() {
+    if (_cachedTemplates !== UNSET) return _cachedTemplates;
     const row = await db.getAppSetting(SETTINGS_KEY_AI_TEMPLATES);
-    if (!row || !row.value || typeof row.value !== 'object') return null;
+    if (!row || !row.value || typeof row.value !== 'object') {
+      _cachedTemplates = null;
+      return null;
+    }
     const v = row.value;
-    if (!v.systemInstruction && !v.promptHeader && !v.promptFooter) return null;
-    return {
+    if (!v.systemInstruction && !v.promptHeader && !v.promptFooter) {
+      _cachedTemplates = null;
+      return null;
+    }
+    _cachedTemplates = {
       systemInstruction: String(v.systemInstruction || ''),
       promptHeader: String(v.promptHeader || ''),
       promptFooter: String(v.promptFooter || ''),
       updatedAt: row.updated_at || null
     };
+    return _cachedTemplates;
   }
 
   async function getPublicAiConfig() {
@@ -214,6 +230,7 @@ function createAiProxy(db, options = {}) {
       model,
       encryptedApiKey: nextEncryptedKey
     });
+    _cachedGatewayRow = UNSET;
 
     if (body.templates && typeof body.templates === 'object') {
       await saveAiTemplates(body.templates);
@@ -230,12 +247,14 @@ function createAiProxy(db, options = {}) {
       model: current.model,
       encryptedApiKey: null
     });
+    _cachedGatewayRow = UNSET;
     return getPublicAiConfig();
   }
 
   async function saveAiTemplates(body = {}) {
     if (body.reset === true) {
       await db.deleteAppSetting(SETTINGS_KEY_AI_TEMPLATES);
+      _cachedTemplates = UNSET;
       return getPublicAiConfig();
     }
     const systemInstruction = String(body.systemInstruction || '').trim();
@@ -246,6 +265,7 @@ function createAiProxy(db, options = {}) {
       promptHeader,
       promptFooter
     });
+    _cachedTemplates = UNSET;
     return getPublicAiConfig();
   }
 
@@ -301,11 +321,18 @@ function createAiProxy(db, options = {}) {
               ...payload,
               generationConfig: { temperature: 0.1, topP: 0.85, maxOutputTokens: 1536, responseMimeType: 'text/plain' }
             };
-            response = await fetchImpl(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-              body: JSON.stringify(payloadNoThinking)
-            });
+            const retryAbortCtrl = new AbortController();
+            const retryTimeoutId = setTimeout(() => retryAbortCtrl.abort(), 25000);
+            try {
+              response = await fetchImpl(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+                body: JSON.stringify(payloadNoThinking),
+                signal: retryAbortCtrl.signal
+              });
+            } finally {
+              clearTimeout(retryTimeoutId);
+            }
           }
         }
 
@@ -320,6 +347,8 @@ function createAiProxy(db, options = {}) {
           if (isClientNonRetryable) {
             const e = new Error(`HTTP ${status}: ${errDetail || 'API Key หรือสิทธิ์การใช้งานไม่ถูกต้อง'}`);
             e.statusCode = status;
+            e.aiModel = currentModel;
+            e.attemptCount = attemptNum;
             throw e;
           }
           const isRetryable = status === 503 || status === 429 || status === 500 || status === 502 || status === 504 ||
@@ -327,10 +356,14 @@ function createAiProxy(db, options = {}) {
           if (!isRetryable && status !== 404) {
             const e = new Error(`HTTP ${status}: ${errDetail || 'เกิดข้อผิดพลาดในการเชื่อมต่อ'}`);
             e.statusCode = status;
+            e.aiModel = currentModel;
+            e.attemptCount = attemptNum;
             throw e;
           }
           lastError = new Error(`HTTP ${status}: ${errDetail || 'โมเดลไม่พร้อมให้บริการชั่วคราว'}`);
           lastError.statusCode = status;
+          lastError.aiModel = currentModel;
+          lastError.attemptCount = attemptNum;
           continue;
         }
 
@@ -350,12 +383,17 @@ function createAiProxy(db, options = {}) {
         };
       } catch (err) {
         clearTimeout(timeoutId);
+        if (!err.aiModel) err.aiModel = currentModel;
+        if (!err.attemptCount) err.attemptCount = attemptNum;
         const isAbort = err.name === 'AbortError' || err.message?.includes('Timeout');
         if (/HTTP 401|HTTP 403|HTTP 400/i.test(err.message)) throw err;
         lastError = isAbort ? new Error(`HTTP 504 Timeout (25s timeout on ${currentModel})`) : err;
+        if (isAbort) lastError.statusCode = 504;
+        lastError.aiModel = currentModel;
+        lastError.attemptCount = attemptNum;
       }
     }
-    throw lastError || new Error('การเชื่อมต่อ Gemini API ล้มเหลวครบทุกรอบสำรอง');
+    throw lastError || Object.assign(new Error('การเชื่อมต่อ Gemini API ล้มเหลวครบทุกรอบสำรอง'), { aiModel: primary, attemptCount: attempts.length });
   }
 
   async function executeServerAiConsult(body = {}, { isAdminRequest = false } = {}) {
@@ -386,6 +424,8 @@ function createAiProxy(db, options = {}) {
       const err = new Error('ยังไม่ได้ตั้งค่า API Key — กรุณาติดต่อ Admin เพื่อตั้งค่า API Key ในมุมมองผู้ดูแลระบบ (Admin)');
       err.statusCode = 400;
       err.code = 'NO_API_KEY';
+      err.aiModel = model;
+      err.attemptCount = 1;
       throw err;
     }
 

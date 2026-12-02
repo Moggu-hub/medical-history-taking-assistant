@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 /**
  * tests/core_guard_test.js
  * ชุดทดสอบอัตโนมัติบังคับก่อนส่งงาน (Mandatory 4-Dimension Core Guard TDD)
@@ -8,7 +10,7 @@
  *   (ก) CC Logic, DOM Integrity, Clinical UX Hygiene & Universal Date/Time (dd/mm/yyyy & 24h HH:mm)
  *   (ข) Save Persistence Check (กรอกฟอร์ม -> กดบันทึก -> ตรวจ state & localStorage -> หน้าสถานะคิว)
  *   (ค) Patient Isolation & Context Switching Check (สลับผู้ป่วย A -> B -> A ข้อมูลและ doctor_notes ไม่ปะปนกัน)
- *   (ง) Doctor UI Render, JSON Schema, Red Flags & 1-Click AI Consultant Check (ครบทั้ง 33 Active CCs)
+ *   (ง) Doctor UI Render, JSON Schema, Red Flags & 1-Click AI Consultant Check (ครบทั้ง 50 Active CCs)
  */
 
 const fs = require('fs');
