@@ -292,19 +292,20 @@ function applyFeedbackDockPresentation(forceHidden) {
     fbUiRefs.scrollDimTimer = null;
   }
 
+  const typingCls = (fbUiRefs.isCompactMode && fbUiRefs.isTypingSuppressed)
+    ? 'opacity-0 pointer-events-none scale-90'
+    : 'opacity-80 hover:opacity-100';
+
   if (fbUiRefs.isCompactMode) {
     fbUiRefs.dock.setAttribute('data-fb-mode', 'compact');
-    const typingCls = fbUiRefs.isTypingSuppressed
-      ? 'opacity-0 pointer-events-none scale-90'
-      : 'opacity-80 hover:opacity-100';
     fbUiRefs.dock.className = `${keepHidden ? 'hidden ' : ''}fixed z-40 right-3 sm:right-5 flex items-center transition-all duration-200 ${typingCls}`;
     fbUiRefs.dockSendBtn.className = 'w-10 h-10 sm:w-auto sm:h-auto p-0 sm:px-3 sm:py-1.5 rounded-full bg-slate-900/75 hover:bg-slate-900/95 backdrop-blur-md text-white text-sm sm:text-[11px] font-semibold shadow-md border border-white/20 flex items-center justify-center sm:space-x-1.5 transition active:scale-95 cursor-pointer';
     fbUiRefs.dockSendLabel.className = 'hidden sm:inline';
     fbUiRefs.dockSendLabel.textContent = 'แจ้งปัญหา / แนะนำ';
   } else {
     fbUiRefs.dock.setAttribute('data-fb-mode', 'doctor');
-    fbUiRefs.dock.className = `${keepHidden ? 'hidden ' : ''}fixed z-40 left-3 sm:left-4 right-3 sm:right-auto flex flex-wrap items-center gap-1.5 sm:gap-2 transition-all duration-200`;
-    fbUiRefs.dockSendBtn.className = 'bg-slate-900/90 hover:bg-slate-800 text-white text-[11px] font-semibold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full shadow-lg border border-slate-700 flex items-center space-x-1.5 transition cursor-pointer';
+    fbUiRefs.dock.className = `${keepHidden ? 'hidden ' : ''}fixed z-40 left-3 sm:left-4 right-3 sm:right-auto flex flex-wrap items-center gap-1.5 sm:gap-2 transition-all duration-200 ${typingCls}`;
+    fbUiRefs.dockSendBtn.className = 'bg-slate-900/75 hover:bg-slate-900/95 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 sm:px-3 py-1.5 rounded-full shadow-md border border-white/20 flex items-center space-x-1.5 transition active:scale-95 cursor-pointer';
     fbUiRefs.dockSendLabel.className = 'inline';
     fbUiRefs.dockSendLabel.innerHTML = '<span class="sm:hidden">แจ้งปัญหา</span><span class="hidden sm:inline">Feedback / แจ้งปัญหา</span>';
   }
@@ -336,7 +337,7 @@ function bindFeedbackDockMobileErgonomics() {
 
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('scroll', () => {
-      if (!fbUiRefs.isCompactMode || fbUiRefs.isTypingSuppressed || !fbUiRefs.dock) return;
+      if (!fbUiRefs.dock || fbUiRefs.isTypingSuppressed) return;
       if (fbUiRefs.dock.classList.contains('hidden')) return;
       fbUiRefs.dock.classList.remove('opacity-80');
       fbUiRefs.dock.classList.add('opacity-35');
@@ -346,7 +347,7 @@ function bindFeedbackDockMobileErgonomics() {
       if (typeof setTimeout === 'function') {
         fbUiRefs.scrollDimTimer = setTimeout(() => {
           fbUiRefs.scrollDimTimer = null;
-          if (fbUiRefs.dock && fbUiRefs.isCompactMode && !fbUiRefs.isTypingSuppressed) {
+          if (fbUiRefs.dock && !fbUiRefs.isTypingSuppressed) {
             fbUiRefs.dock.classList.remove('opacity-35');
             fbUiRefs.dock.classList.add('opacity-80');
           }
@@ -362,12 +363,12 @@ function ensureFeedbackUiMounted() {
 
   // 1. Floating Feedback Dock (Compact bottom-right on CC Selection & Intake Form; Bottom-left on Doctor Dashboard)
   const dock = document.createElement('div');
-  dock.className = 'hidden fixed z-40 left-3 sm:left-4 right-3 sm:right-auto flex flex-wrap items-center gap-1.5 sm:gap-2 transition-all duration-200';
+  dock.className = 'hidden fixed z-40 left-3 sm:left-4 right-3 sm:right-auto flex flex-wrap items-center gap-1.5 sm:gap-2 transition-all duration-200 opacity-80 hover:opacity-100';
   if (dock.style) dock.style.bottom = 'max(0.75rem, env(safe-area-inset-bottom, 0px))';
   dock.innerHTML = `
     <button type="button" data-fb="dockSendBtn" onclick="openUserFeedbackModalFromDock()"
       aria-label="แจ้งปัญหา / ส่งคำแนะนำระบบ" title="แจ้งปัญหา / ส่งคำแนะนำระบบ"
-      class="bg-slate-900/90 hover:bg-slate-800 text-white text-[11px] font-semibold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full shadow-lg border border-slate-700 flex items-center space-x-1.5 transition cursor-pointer">
+      class="bg-slate-900/75 hover:bg-slate-900/95 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 sm:px-3 py-1.5 rounded-full shadow-md border border-white/20 flex items-center space-x-1.5 transition active:scale-95 cursor-pointer">
       <span>💬</span>
       <span data-fb="dockSendLabel">Feedback / แจ้งปัญหา</span>
     </button>

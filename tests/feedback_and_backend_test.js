@@ -149,6 +149,7 @@ function runStage1BrowserFeedbackTests() {
   const storage = new Map();
   let domLoadedFn = null;
   const docListeners = new Map();
+  const winListeners = new Map();
   const bodyEl = makeDomNode('body');
   const sandbox = {
     console, URLSearchParams, AbortController,
@@ -198,6 +199,10 @@ function runStage1BrowserFeedbackTests() {
     alert: msg => { throw new Error('alert: ' + msg); }
   };
   sandbox.window = sandbox;
+  sandbox.addEventListener = (ev, fn) => {
+    if (!winListeners.has(ev)) winListeners.set(ev, []);
+    winListeners.get(ev).push(fn);
+  };
   sandbox.HTMLInputElement.prototype = { value: '' };
 
   vm.createContext(sandbox);
@@ -266,6 +271,20 @@ function runStage1BrowserFeedbackTests() {
   sandbox.selectPatient('case-046'); // chestpain
   assert(!fbRefs.dock.classList.contains('hidden'), 'Bottom-left feedback dock must be visible on Doctor view');
   assert.strictEqual(fbRefs.dock.getAttribute('data-fb-mode'), 'doctor');
+  assert(fbRefs.dock.classList.contains('opacity-80'), 'Doctor dock must use translucent opacity-80 at rest');
+  assert(fbRefs.dockSendBtn.classList.contains('bg-slate-900/75') && fbRefs.dockSendBtn.classList.contains('backdrop-blur-md'), 'Doctor feedback button must match translucent frosted-gray styling');
+
+  // Verify scroll dimming on Doctor view (opacity-80 -> opacity-35 while scrolling -> restores opacity-80)
+  const scrollHandlers = winListeners.get('scroll') || [];
+  assert(scrollHandlers.length > 0, 'Scroll dimming listener must be bound');
+  let deferredScrollCb = null;
+  const origSetTimeout = sandbox.setTimeout;
+  sandbox.setTimeout = (fn) => { deferredScrollCb = fn; return 1; };
+  scrollHandlers.forEach(fn => fn({}));
+  sandbox.setTimeout = origSetTimeout;
+  assert(fbRefs.dock.classList.contains('opacity-35') && !fbRefs.dock.classList.contains('opacity-80'), 'Doctor dock must fade to opacity-35 while scrolling');
+  if (typeof deferredScrollCb === 'function') deferredScrollCb();
+  assert(fbRefs.dock.classList.contains('opacity-80') && !fbRefs.dock.classList.contains('opacity-35'), 'Doctor dock must restore opacity-80 after scroll stops');
 
   // Submit form as Doctor (Guided Edit flow navigates to patient intake form cleanly)
   sandbox.startEditPatientHistory('case-046');
