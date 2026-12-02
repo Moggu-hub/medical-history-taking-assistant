@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 21_neck_shoulder_pain.js
 // อาการนำ: ปวดต้นคอ / บ่า / หลังช่วงบน (Neck, Shoulder & Upper Back Pain)
@@ -1290,7 +1292,7 @@ ${posList.length > 0 ? posList.map(p => `  - ${p}`).join('\n') : '  - ผู้�
 ${negList.length > 0 ? negList.map(n => `  - ${n}`).join('\n') : '  - ผู้ป่วยไม่ได้ระบุคำตอบยืนยันในหมวดอาการร่วม'}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • โรคประจำตัว (U/D): ${udDisplay}
 • ยาประจำตัว (Current Meds): ${medsText}
 • ประวัติแพ้ยา/แพ้อาหาร (Allergies): ${allergyDisplay}

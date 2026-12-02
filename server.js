@@ -1,12 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 /**
  * ============================================================================
  * server.js — Pilot VPS & Dual-Engine SQLite/PostgreSQL Unified Server
  * ============================================================================
  * รองรับทั้ง:
- * - Pilot Sync Routes (/api/health, /api/verify-pin, /api/intake, /api/cases, /api/cases/update, /api/clear-cases)
- * - Feedback & REST Routes (/api/feedback, /api/feedback/:id, /api/feedback/export.csv, /api/patients/cleanup)
+ * - Pilot Sync Routes (/api/health, /api/config, /api/verify-pin, /api/intake, /api/cases, /api/cases/update, /api/clear-cases)
+ * - Feedback, System Logs (Zero-PHI) & REST Routes (/api/feedback*, /api/logs*, /api/patients/cleanup)
  * - Dual-Engine SQLite (built-in node:sqlite) / PostgreSQL (pg) + One-time patients.json migration
- * - Zero-Disruption Auto-TTL (archiving ONLY completed cases > 12h)
+ * - Zero-Disruption Auto-TTL (archiving ONLY completed cases > 12h) & Hospital .env Config
  * ============================================================================
  */
 
@@ -15,6 +17,21 @@ const fs = require('fs');
 const path = require('path');
 const { createDatabaseAdapter } = require('./server/db');
 const { createAiProxy } = require('./server/ai_proxy');
+const { loadDotEnvFile, resolveHospitalConfig } = require('./server/api_server');
+
+const ROOT_DIR = __dirname;
+const DATA_DIR = path.join(ROOT_DIR, 'data');
+const LEGACY_CASES_FILE = path.join(DATA_DIR, 'patients.json');
+const CSV_TS_FORMATTER_CACHE = new Map();
+
+const dotEnvMap = loadDotEnvFile(path.join(ROOT_DIR, '.env'));
+const hospitalConfig = resolveHospitalConfig({}, dotEnvMap);
+const hospitalConfigScript = `<script>window.__ER_HOSPITAL_CONFIG__=${JSON.stringify(hospitalConfig)
+  .replace(/</g, '\\u003c')
+  .replace(/>/g, '\\u003e')
+  .replace(/&/g, '\\u0026')
+  .replace(/\u2028/g, '\\u2028')
+  .replace(/\u2029/g, '\\u2029')};</script>`;
 
 const PORT = parseInt(process.env.PORT || '3001', 10);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -22,10 +39,8 @@ const DOCTOR_PIN = process.env.DOCTOR_PIN || '1234';
 const COMPLETED_TTL_HOURS = Number(process.env.COMPLETED_TTL_HOURS || 12);
 const CLEANUP_MODE = (process.env.CLEANUP_MODE || 'archive').toLowerCase();
 const CLEANUP_INTERVAL_MIN = Number(process.env.CLEANUP_INTERVAL_MIN || 30);
-
-const ROOT_DIR = __dirname;
-const DATA_DIR = path.join(ROOT_DIR, 'data');
-const LEGACY_CASES_FILE = path.join(DATA_DIR, 'patients.json');
+const LOG_RETENTION_DAYS = Number(process.env.LOG_RETENTION_DAYS ?? dotEnvMap.LOG_RETENTION_DAYS ?? 365);
+const LOG_TIMEZONE = String(process.env.LOG_TIMEZONE ?? dotEnvMap.LOG_TIMEZONE ?? 'Asia/Bangkok').trim() || 'Asia/Bangkok';
 const SQLITE_PATH = process.env.SQLITE_PATH || path.join(DATA_DIR, 'er_assistant.sqlite');
 
 const MIME_TYPES = {
@@ -48,7 +63,7 @@ const BLOCKED_EXACT = new Set(['/.env', '/.env.example', '/package.json', '/pack
 function isSensitivePath(reqPath) {
   const lower = reqPath.toLowerCase();
   if (BLOCKED_EXACT.has(lower)) return true;
-  if (lower.endsWith('.sqlite') || lower.endsWith('.sqlite-wal') || lower.endsWith('.sqlite-shm')) return true;
+  if (lower.endsWith('.sqlite') || lower.endsWith('.sqlite-wal') || lower.endsWith('.sqlite-shm') || lower.endsWith('.key')) return true;
   return BLOCKED_PREFIXES.some(p => lower.startsWith(p) || lower === p.slice(0, -1));
 }
 
@@ -64,14 +79,21 @@ function sendJson(res, statusCode, data) {
   res.end(payload);
 }
 
-function parseJsonBody(req) {
+function parseJsonBody(req, maxBytes = 5 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let body = '';
+    let aborted = false;
     req.on('data', chunk => {
+      if (aborted) return;
       body += chunk;
-      if (body.length > 5 * 1024 * 1024) reject(new Error('Payload too large'));
+      if (Buffer.byteLength(body, 'utf8') > maxBytes) {
+        aborted = true;
+        reject(new Error('Payload too large'));
+        req.destroy();
+      }
     });
     req.on('end', () => {
+      if (aborted) return;
       if (!body.trim()) return resolve({});
       try {
         resolve(JSON.parse(body));
@@ -79,7 +101,9 @@ function parseJsonBody(req) {
         reject(new Error('Invalid JSON format'));
       }
     });
-    req.on('error', reject);
+    req.on('error', err => {
+      if (!aborted) reject(err);
+    });
   });
 }
 
@@ -97,6 +121,81 @@ function buildFeedbackCsv(records) {
     r.app_version, r.cc_id, r.cc_title, r.source_role, r.source_screen, r.category, r.message, r.status
   ]);
   return '\uFEFF' + [header, ...rows].map(row => row.map(esc).join(',')).join('\r\n');
+}
+
+function buildSystemLogsCsv(type, data, timeZone = 'Asia/Bangkok') {
+  const esc = v => `"${String(v ?? '').replace(/\r?\n/g, ' ').replace(/"/g, '""')}"`;
+  const lines = [];
+  if (type === 'summary' && data && typeof data === 'object' && !Array.isArray(data)) {
+    const t = data.totals || {};
+    lines.push(['หมวดสรุป (Section)', 'รายการ (Metric / Group)', 'ค่า (Value)', 'รายละเอียดเพิ่มเติม (Detail)'].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'เซสชันผู้ป่วย (Patient Sessions)', t.patientSessions || 0, ''].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'เซสชันแพทย์ (Doctor Sessions)', t.doctorSessions || 0, ''].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'เซสชันแอดมิน (Admin Sessions)', t.adminSessions || 0, ''].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'เริ่มกรอกประวัติ (Intake Started)', t.intakesStarted || 0, ''].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'ส่งประวัติสำเร็จ (Intake Submitted)', t.intakesSubmitted || 0, `เวลากรอกเฉลี่ย ${t.avgIntakeDurationSec || 0} วินาที`].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'ยกเลิกกลางคัน (Drop-off)', t.intakesAbandoned || 0, `${t.dropoffRatePct || 0}%`].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'เคสพบ Red Flag', t.redFlagCases || 0, `${t.redFlagRatePct || 0}%`].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'Guided Edit (เริ่ม/บันทึก)', `${t.guidedEditsStarted || 0}/${t.guidedEditsSaved || 0}`, `เปลี่ยน CC ${t.ccChanges || 0} | ซักใหม่โดยแพทย์ ${t.doctorGuidedNewIntakes || 0}`].map(esc).join(','));
+    lines.push(['ภาพรวมระบบ', 'AI Consultant (สำเร็จ/ทั้งหมด)', `${t.aiSucceeded || 0}/${t.aiTotal || 0}`, `Success ${t.aiSuccessRatePct || 0}% | Fallback ${t.aiFallbackRatePct || 0}% | Avg ${t.aiAvgLatencyMs || 0}ms | P95 ${t.aiP95LatencyMs || 0}ms`].map(esc).join(','));
+    for (const sh of (data.byShift || [])) {
+      lines.push(['รายเวร', sh.labelTh, sh.intakesSubmitted, `Events ${sh.totalEvents} | Patient ${sh.patientSessions} | Doctor ${sh.doctorSessions} | RF ${sh.redFlagCases} | AI ${sh.aiTotal}`].map(esc).join(','));
+    }
+    for (const eb of (data.byEsi || [])) {
+      lines.push(['ระดับ ESI', eb.labelTh, eb.count, `${eb.pct}% | Red Flags ${eb.redFlagCases}`].map(esc).join(','));
+    }
+    for (const cc of (data.byCc || [])) {
+      const rfTop = (cc.topRedFlags || []).map(x => `${x.key}(${x.count})`).join('; ');
+      lines.push(['รายอาการนำ (CC)', `${cc.cc_id} (${cc.cc_title})`, cc.intakesSubmitted, `Started ${cc.intakesStarted} | Drop-off ${cc.dropoffRatePct}% | Avg ${cc.avgDurationSec}s | RF ${cc.redFlagCases} (${cc.redFlagRatePct}%) | AI ${cc.aiCalls} | Top RF: ${rfTop}`].map(esc).join(','));
+    }
+    const ai = data.aiReliability || {};
+    for (const m of (ai.byModel || [])) {
+      lines.push(['AI Model', m.model, m.total, `OK ${m.succeeded} | Fail ${m.failed} | Fallback ${m.fallbackCount} | Avg ${m.avgLatencyMs}ms`].map(esc).join(','));
+    }
+    for (const e of (ai.byError || [])) {
+      lines.push(['AI Error', e.errorCode, e.count, ''].map(esc).join(','));
+    }
+    return '\uFEFF' + lines.join('\r\n');
+  }
+
+  const rows = Array.isArray(data) ? data : [];
+  const tzKey = String(timeZone || 'Asia/Bangkok').trim() || 'Asia/Bangkok';
+  let tsFmt = CSV_TS_FORMATTER_CACHE.get(tzKey);
+  if (!tsFmt) {
+    try {
+      tsFmt = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tzKey, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      });
+      CSV_TS_FORMATTER_CACHE.set(tzKey, tsFmt);
+    } catch (_) {
+      tsFmt = null;
+    }
+  }
+  const header = ['วัน-เวลา (Local)', 'Local Date', 'เวร (Shift)', 'Version', 'Role', 'Session ID', 'Encounter Ref (SHA256-12)', 'Event Type', 'CC ID', 'CC Title', 'ESI', 'Red Flags Count', 'Red Flag Keys', 'Duration (s)', 'AI Model', 'AI Attempts', 'Latency (ms)', 'Status', 'Error Code', 'Device', 'Entry Source', 'Meta'];
+  lines.push(header.map(esc).join(','));
+  for (const r of rows) {
+    let localTs = r.created_at;
+    if (tsFmt) {
+      try {
+        const d = new Date(r.created_at);
+        if (!isNaN(d.getTime())) {
+          const parts = tsFmt.formatToParts(d);
+          const g = t => parts.find(p => p.type === t)?.value || '00';
+          localTs = `${g('day')}/${g('month')}/${g('year')} ${g('hour')}:${g('minute')}`;
+        }
+      } catch (_) {}
+    }
+    lines.push([
+      localTs, r.local_date, r.shift_code, r.app_version, r.role, r.session_id, r.encounter_ref || '',
+      r.event_type, r.cc_id, r.cc_title, r.esi_level ?? '', r.red_flags_count ?? 0,
+      Array.isArray(r.red_flag_keys) ? r.red_flag_keys.join('|') : '',
+      r.duration_sec ?? '', r.ai_model || '', r.ai_attempt_count ?? '', r.latency_ms ?? '',
+      r.status, r.error_code || '', r.device_type, r.entry_source,
+      r.meta ? JSON.stringify(r.meta) : '{}'
+    ].map(esc).join(','));
+  }
+  return '\uFEFF' + lines.join('\r\n');
 }
 
 function checkDoctorPin(req, parsedUrl) {
@@ -141,6 +240,9 @@ async function startPilotServer() {
   if (CLEANUP_INTERVAL_MIN > 0) {
     const timer = setInterval(() => {
       db.cleanupExpiredCompleted({ ttlHours: COMPLETED_TTL_HOURS, mode: CLEANUP_MODE }).catch(() => {});
+      if (LOG_RETENTION_DAYS > 0) {
+        db.cleanupOldSystemLogs({ retentionDays: LOG_RETENTION_DAYS }).catch(() => {});
+      }
     }, CLEANUP_INTERVAL_MIN * 60 * 1000);
     if (typeof timer.unref === 'function') timer.unref();
   }
@@ -167,10 +269,19 @@ async function startPilotServer() {
           ok: true,
           status: 'ok',
           service: 'er-intake-sync-server',
-          version: 'v2.82-pilot',
+          version: 'v3.00-pilot',
           db: hc.db,
           aiKeyConfigured: aiCfg.hasApiKey,
+          hospital: hospitalConfig,
           time: new Date().toISOString()
+        });
+      }
+
+      if (pathname === '/api/config' && req.method === 'GET') {
+        return sendJson(res, 200, {
+          ok: true,
+          version: 'v3.00-pilot',
+          hospital: hospitalConfig
         });
       }
 
@@ -208,11 +319,44 @@ async function startPilotServer() {
 
       if (pathname === '/api/ai/consult' && req.method === 'POST') {
         const body = await parseJsonBody(req);
+        const startedAtMs = Date.now();
+        const aiReqRole = isAdminRequest(req) ? 'admin' : 'doctor';
         try {
           const result = await aiProxy.executeServerAiConsult(body, { isAdminRequest: isAdminRequest(req) });
+          await db.insertSystemLog({
+            role: aiReqRole,
+            session_id: body.session_id || '',
+            encounter_id: body.encounter_id || '',
+            event_type: 'ai_consult_succeeded',
+            cc_id: body.cc_id || 'system_general',
+            cc_title: body.cc_title || '',
+            latency_ms: Date.now() - startedAtMs,
+            ai_model: result.modelUsed || body.model || '',
+            ai_attempt_count: result.attemptCount || 1,
+            status: 'ok',
+            entry_source: 'server_proxy',
+            device_type: body.device_type || 'desktop',
+            meta: { fallback_used: (result.attemptCount || 1) > 1 }
+          }, { timeZone: LOG_TIMEZONE }).catch(() => {});
           return sendJson(res, 200, result);
         } catch (aiErr) {
           const status = aiErr.statusCode && aiErr.statusCode >= 400 && aiErr.statusCode < 600 ? aiErr.statusCode : 502;
+          const errCode = aiErr.code || (aiErr.statusCode ? `HTTP_${aiErr.statusCode}` : 'NETWORK_ERROR');
+          await db.insertSystemLog({
+            role: aiReqRole,
+            session_id: body.session_id || '',
+            encounter_id: body.encounter_id || '',
+            event_type: 'ai_consult_failed',
+            cc_id: body.cc_id || 'system_general',
+            cc_title: body.cc_title || '',
+            latency_ms: Date.now() - startedAtMs,
+            ai_model: aiErr.aiModel || body.model || '',
+            ai_attempt_count: aiErr.attemptCount || 1,
+            status: 'error',
+            error_code: errCode,
+            entry_source: 'server_proxy',
+            device_type: body.device_type || 'desktop'
+          }, { timeZone: LOG_TIMEZONE }).catch(() => {});
           return sendJson(res, status, {
             ok: false,
             code: aiErr.code || 'AI_UPSTREAM_ERROR',
@@ -256,6 +400,24 @@ async function startPilotServer() {
         }
 
         await db.upsertEncounter(patient);
+        if (!patient._isSeed && !patient._skipSystemLog && (!prev || patient._telemetryEvent === 'guided_edit_saved')) {
+          const evType = patient._telemetryEvent === 'guided_edit_saved' ? 'guided_edit_saved' : 'intake_submitted';
+          const rfKeys = Array.isArray(patient.redFlags) ? patient.redFlags.map(rf => rf && rf.key).filter(Boolean) : [];
+          await db.insertSystemLog({
+            role: patient._telemetryRole || (evType === 'guided_edit_saved' ? 'doctor' : 'patient'),
+            session_id: patient._telemetrySessionId || '',
+            encounter_id: patient.id,
+            event_type: evType,
+            cc_id: patient.chief_complaint || 'system_general',
+            cc_title: patient.chief_complaint_title || '',
+            esi_level: patient.esi_level ?? null,
+            red_flags_count: rfKeys.length,
+            red_flag_keys: rfKeys,
+            duration_sec: patient._telemetryDurationSec ?? null,
+            device_type: patient._telemetryDevice || 'unknown',
+            entry_source: patient._telemetryEntrySource || (evType === 'guided_edit_saved' ? 'guided_doctor' : 'manual')
+          }, { timeZone: LOG_TIMEZONE }).catch(() => {});
+        }
         return sendJson(res, 200, {
           ok: true,
           success: true,
@@ -313,6 +475,15 @@ async function startPilotServer() {
         target.doctor_updated_at = doctorUpdatedAt;
 
         await db.upsertEncounter(target);
+        if ('status' in body && (target.status === 'completed' || target.status === 'waiting')) {
+          await db.insertSystemLog({
+            role: 'doctor',
+            encounter_id: target.id,
+            event_type: target.status === 'completed' ? 'case_completed' : 'case_reopened',
+            cc_id: target.chief_complaint || 'system_general',
+            esi_level: target.esi_level ?? null
+          }, { timeZone: LOG_TIMEZONE }).catch(() => {});
+        }
         return sendJson(res, 200, { success: true, id: target.id, doctor_updated_at: doctorUpdatedAt, case: target });
       }
 
@@ -349,6 +520,13 @@ async function startPilotServer() {
       if (pathname === '/api/feedback' && req.method === 'POST') {
         const body = await parseJsonBody(req);
         const saved = await db.insertFeedback(body);
+        await db.insertSystemLog({
+          role: body.source_role || 'doctor',
+          event_type: 'feedback_submitted',
+          cc_id: body.cc_id || 'system_general',
+          cc_title: body.cc_title || '',
+          meta: { category: body.category || 'suggestion', source_screen: body.source_screen || 'doctor_report' }
+        }, { timeZone: LOG_TIMEZONE }).catch(() => {});
         return sendJson(res, 201, { ok: true, feedback: saved });
       }
 
@@ -378,11 +556,83 @@ async function startPilotServer() {
         return sendJson(res, 200, { ok: true, id: fbPatchMatch[1], status: body.status });
       }
 
+      // 8b. System Logs & Admin Analytics API Routes (Zero-PHI)
+      if (pathname === '/api/logs' && req.method === 'POST') {
+        const body = await parseJsonBody(req, 16 * 1024);
+        const saved = await db.insertSystemLog(body, { timeZone: LOG_TIMEZONE });
+        return sendJson(res, 201, { ok: true, log: saved });
+      }
+
+      const readLogFilters = () => ({
+        from: parsedUrl.searchParams.get('from') || '',
+        to: parsedUrl.searchParams.get('to') || '',
+        shift: parsedUrl.searchParams.get('shift') || 'all',
+        cc_id: parsedUrl.searchParams.get('cc_id') || 'all',
+        role: parsedUrl.searchParams.get('role') || 'all',
+        event_type: parsedUrl.searchParams.get('event_type') || 'all',
+        limit: parsedUrl.searchParams.get('limit'),
+        offset: parsedUrl.searchParams.get('offset')
+      });
+
+      if (pathname === '/api/logs' && req.method === 'GET') {
+        if (!isAdminRequest(req)) {
+          return sendJson(res, 403, { ok: false, error: 'Admin permission required to access system logs' });
+        }
+        const filters = readLogFilters();
+        if (filters.limit === null || filters.limit === undefined) filters.limit = 200;
+        const { total, logs } = await db.listSystemLogs(filters);
+        return sendJson(res, 200, { ok: true, total, count: logs.length, logs });
+      }
+
+      if (pathname === '/api/logs/summary' && req.method === 'GET') {
+        if (!isAdminRequest(req)) {
+          return sendJson(res, 403, { ok: false, error: 'Admin permission required to access system logs summary' });
+        }
+        const filters = readLogFilters();
+        const summary = await db.getSystemLogsSummary(filters);
+        return sendJson(res, 200, { ok: true, timeZone: LOG_TIMEZONE, retentionDays: LOG_RETENTION_DAYS, summary });
+      }
+
+      if (pathname === '/api/logs/export.csv' && req.method === 'GET') {
+        if (!isAdminRequest(req)) {
+          return sendJson(res, 403, { ok: false, error: 'Admin permission required to export system logs' });
+        }
+        const exportType = (parsedUrl.searchParams.get('type') || 'summary').toLowerCase() === 'raw' ? 'raw' : 'summary';
+        const filters = readLogFilters();
+        let csv;
+        if (exportType === 'summary') {
+          const summary = await db.getSystemLogsSummary(filters);
+          csv = buildSystemLogsCsv('summary', summary, LOG_TIMEZONE);
+        } else {
+          delete filters.limit;
+          delete filters.offset;
+          const { logs } = await db.listSystemLogs(filters);
+          csv = buildSystemLogsCsv('raw', logs, LOG_TIMEZONE);
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="er_system_logs_${exportType}.csv"`
+        });
+        return res.end(csv);
+      }
+
+      if (pathname === '/api/logs/cleanup' && req.method === 'POST') {
+        if (!isAdminRequest(req)) {
+          return sendJson(res, 403, { ok: false, error: 'Admin permission required to run log retention cleanup' });
+        }
+        const body = await parseJsonBody(req);
+        const result = await db.cleanupOldSystemLogs({
+          retentionDays: body.retentionDays ?? LOG_RETENTION_DAYS,
+          nowMs: body.nowMs ?? Date.now()
+        });
+        return sendJson(res, 200, { ok: true, ...result });
+      }
+
       if (pathname.startsWith('/api/')) {
         return sendJson(res, 404, { error: 'API endpoint not found' });
       }
 
-      // 9. Static File Serving with Cache-Control no-cache & Sensitive Path Guard
+      // 9. Static File Serving with Cache-Control no-cache, Hospital Config Injection & Sensitive Path Guard
       if (req.method === 'GET' || req.method === 'HEAD') {
         let safePath = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
         if (safePath === '/' || safePath === '\\') safePath = '/index.html';
@@ -404,6 +654,22 @@ async function startPilotServer() {
             return res.end('404 Not Found');
           }
           const ext = path.extname(filePath).toLowerCase();
+          if (filePath === path.join(ROOT_DIR, 'index.html')) {
+            return fs.readFile(filePath, 'utf8', (readErr, html) => {
+              if (readErr) {
+                res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+                return res.end('500 Internal Server Error');
+              }
+              const injected = Buffer.from(html.replace('</head>', `${hospitalConfigScript}\n</head>`), 'utf8');
+              res.writeHead(200, {
+                'Content-Type': MIME_TYPES['.html'],
+                'Content-Length': injected.length,
+                'Cache-Control': 'no-cache'
+              });
+              if (req.method === 'HEAD') return res.end();
+              res.end(injected);
+            });
+          }
           res.writeHead(200, {
             'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
             'Content-Length': stats.size,
@@ -418,14 +684,14 @@ async function startPilotServer() {
       res.writeHead(405, { 'Content-Type': 'text/plain' });
       res.end('405 Method Not Allowed');
     } catch (err) {
-      return sendJson(res, /Invalid|required|too large/i.test(err.message) ? 400 : 500, { error: err.message });
+      return sendJson(res, /Invalid|required|too large|invalid feedback|invalid system log/i.test(err.message) ? 400 : 500, { ok: false, error: err.message });
     }
   });
 
   server.listen(PORT, HOST, () => {
     console.log('====================================================================');
-    console.log(`🚀 Ratchaburi ER Pilot Server (${db.engine}) running at http://${HOST}:${PORT}`);
-    console.log(`🔒 Doctor Access PIN: ${DOCTOR_PIN} | TTL: ${COMPLETED_TTL_HOURS}h (${CLEANUP_MODE})`);
+    console.log(`🚀 ${hospitalConfig.nameEn} ER Pilot Server v3.00-pilot (${db.engine}) running at http://${HOST}:${PORT}`);
+    console.log(`🔒 Doctor Access PIN: ${DOCTOR_PIN} | TTL: ${COMPLETED_TTL_HOURS}h (${CLEANUP_MODE}) | Logs Retention: ${LOG_RETENTION_DAYS}d`);
     console.log('====================================================================');
   });
 }

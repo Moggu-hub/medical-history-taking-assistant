@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 17_urinary_retention.js
 // อาการนำ: ปัสสาวะไม่ออก / เล็ดราด / กะปริดกะปรอย (Urinary Retention)
@@ -543,7 +545,7 @@ ${positives.length > 0 ? positives.map(p => `  - ${p}`).join('\n') : '  - ผู
 ${patient.pertinentNegatives.map(n => `  - ${n}`).join('\n')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • โรคระบบทางเดินปัสสาวะเดิม: ${uroPmhText}
 • ยา/สารกระตุ้นก่อนเกิดอาการ: ${uroMedsText}
 • โรคประจำตัว (U/D): ${udDisplay}

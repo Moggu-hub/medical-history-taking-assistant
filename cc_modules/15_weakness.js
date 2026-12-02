@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 15_weakness.js
 // อาการนำ: อ่อนเพลีย / กินไม่ได้ / ไม่มีแรง (Generalized Weakness / Failure to Thrive)
@@ -659,7 +661,7 @@ ${patient.pertinentPositives.map(p => `  - ${p}`).join('\n')}
 ${patient.pertinentNegatives.map(n => `  - ${n}`).join('\n')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • ประวัติการใช้ยาสเตียรอยด์/ยาลูกกลอน: ${steroidTh}
 • ยาประจำตัวกลุ่มเสี่ยงสำคัญ: ${riskMedsText}
 • โรคประจำตัว (U/D): ${udText}

@@ -1,7 +1,9 @@
 # 🏥 ระบบผู้ช่วยซักประวัติอัจฉริยะสำหรับห้องฉุกเฉิน (Smart Triage & Clinical Intake Assistant)
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 **หน่วยงานเป้าหมาย:** ห้องฉุกเฉิน โรงพยาบาลราชบุรี (Ratchaburi Hospital Emergency Room) และโรงพยาบาลศูนย์/โรงพยาบาลทั่วไปในประเทศไทย  
-**เวอร์ชันปัจจุบัน:** `v2.82+` (**45 Active Chief Complaints:** ผู้ใหญ่ 34 + เด็ก 11 | **180 Seed Cases** | **RBAC** | **1-Click Centralized AI Consultant** | **Dual-Mode SQLite/PostgreSQL Backend**)
+**เวอร์ชันปัจจุบัน:** `v3.00` (**50 Active Chief Complaints:** ผู้ใหญ่ 39 + เด็ก 11 | **200 Seed Cases** | **RBAC** | **1-Click Centralized AI Consultant** | **Zero-PHI System Logs** | **Dual-Mode SQLite/PostgreSQL Backend**)
 
 ---
 
@@ -27,28 +29,29 @@
 
 | ไฟล์ / โฟลเดอร์ | หน้าที่และความรับผิดชอบ | โควตา / หมายเหตุ |
 | :--- | :--- | :--- |
-| [`index.html`](index.html) | โครงสร้าง UI Shell หลัก (Landing, Card 0, Modals, Doctor/Admin Views, Script Loader) | `≤ 2,000` บรรทัด (ไม่เขียน Logic ใน HTML) |
-| [`clinical_knowledge_core.js`](clinical_knowledge_core.js) | บัญชี 50 อาการนำ (`CHIEF_COMPLAINTS`), คู่ Adult↔Pediatric 12 คู่, Age Brackets, Universal Date/Time Interceptor, Dextor HIS Payloads | `≤ 1,000` บรรทัด |
+| [`index.html`](index.html) | โครงสร้าง UI Shell หลัก (Landing, Card 0, Modals, Doctor/Admin Views, Script Loader) | `≤ 2,100` บรรทัด (ไม่เขียน Logic ใน HTML) |
+| [`clinical_knowledge_core.js`](clinical_knowledge_core.js) | บัญชี 50 อาการนำ (`CHIEF_COMPLAINTS`), คู่ Adult↔Pediatric 12 คู่, Age Brackets, Universal Date/Time Interceptor, Dextor HIS Payloads | `≤ 1,200` บรรทัด |
 | [`core_engine.js`](core_engine.js) | State Machine, Routing/QR Decode, RBAC, Queue, Guided Edit, Note Rendering | **Core System Freeze** (`≤ 3,200` บรรทัด) |
-| [`ai_consultant_core.js`](ai_consultant_core.js) | `1-Click AI Consultant`, PDPA Sanitization, Admin 3-Zone Workbench & Centralized AI Gateway Client | **Core System Freeze** (`≤ 1,000` บรรทัด) |
-| [`cc_modules/`](cc_modules) | โมดูลอาการนำอิสระ `01_abdpain.js` – `45_pediatric_head_injury.js` (HTML + Branching + Red Flags + 4 Seeds/โมดูล) | แต่ละไฟล์ `≤ 2,000` บรรทัด |
+| [`ai_consultant_core.js`](ai_consultant_core.js) | `1-Click AI Consultant`, PDPA Sanitization, Admin 3-Zone Workbench & Centralized AI Gateway Client | **Core System Freeze** (`≤ 1,100` บรรทัด) |
+| [`cc_modules/`](cc_modules) | โมดูลอาการนำอิสระ `01_abdpain.js` – `50_fracture_deformity.js` (HTML + Branching + Red Flags + 4 Seeds/โมดูล) | แต่ละไฟล์ `≤ 2,000` บรรทัด |
+| [`hospital_config.js`](hospital_config.js) | กำหนดชื่อโรงพยาบาล/หน่วยงานจาก `.env` แบบ Zero-Hardcode พร้อม Sync DOM, JSON และ Strip PDPA ชื่อหน่วยงาน | Environment-driven Branding |
 | [`pmh_controls.js`](pmh_controls.js) | ตัวควบคุมประวัติโรคประจำตัว ยาประจำตัว และการแพ้ยา (รองรับทั้งผู้ใหญ่และเด็ก) | แยกจาก Core Engine |
 | [`storage_adapter.js`](storage_adapter.js) | ตัวเชื่อมข้อมูลอัตโนมัติ 2 โหมด (`file:///` `localStorage` vs REST API `/api/*` + Sync ในกิ่ง `pilot-vps`) | Auto-detect environment |
-| [`feedback_module.js`](feedback_module.js) | ระบบรับข้อเสนอแนะจากคนไข้/แพทย์ ตาราง Admin และ Export CSV | แยกอิสระจากเวชระเบียน |
-| [`server/`](server) | Node.js API Server (`api_server.js`), SQLite/PostgreSQL Adapter (`db.js`, `schema.sql`), AES-256-GCM AI Proxy (`ai_proxy.js`) | กิ่ง `pilot-vps` เพิ่ม [`server.js`](server.js) & Docker |
-| [`scripts/`](scripts) | `verify_cc.js` (ตรวจโมดูลรายตัว 27 จุด), `audit.js` (ตรวจสถาปัตยกรรม + สร้าง `AUDIT_REPORT.md`), `serve.js` (LAN + `/__qr`), `checkpoint.js` | Quality Gates & Tooling |
-| [`tests/`](tests) | `core_guard_test.js` (4 มิติ 180 เคส), `responsive_guard_test.js` (23 จุด), `feedback_and_backend_test.js` (Stage 1–3) | กิ่ง `pilot-vps` เพิ่ม `test_server_e2e.js` |
-| [`docs/`](docs) | `CC_MODULES_CATALOG.md`, `DEV_HANDOVER_ARCHITECTURE.md`, `CLINICIAN_CC_AUTHORING_GUIDE.md` | คู่มือแพทย์และนักพัฒนา HIS |
+| [`feedback_module.js`](feedback_module.js) | ระบบรับข้อเสนอแนะจากคนไข้/แพทย์ (รวม Compact Mobile Dock หน้าเลือก CC & กรอกประวัติ), ตาราง Admin และ Export CSV | แยกอิสระจากเวชระเบียน |
+| [`system_logs_module.js`](system_logs_module.js) | ระบบบันทึกสถิติการใช้งาน Zero-PHI (PDPA-Safe), แบ่งเวร เช้า/บ่าย/ดึก, Dashboard 4 แท็บสำหรับ Admin และ CSV/JSON Export | แยกอิสระจากตารางผู้ป่วย |
+| [`server/`](server) | Node.js API Server พร้อม Gzip + Weak ETag (`api_server.js`), SQLite/PostgreSQL Adapter (`db.js`, `schema.sql`), AES-256-GCM AI Proxy (`ai_proxy.js`) | กิ่ง `pilot-vps` เพิ่ม [`server.js`](server.js) & Docker |
+| [`scripts/`](scripts) | `verify_cc.js` (ตรวจโมดูลรายตัว), `audit.js` (ตรวจสถาปัตยกรรม + SPDX + สร้าง `AUDIT_REPORT.md`), `serve.js` (LAN + `/__qr`), `checkpoint.js` | Quality Gates & Tooling |
+| [`tests/`](tests) | `core_guard_test.js` (4 มิติ 200 เคส), `responsive_guard_test.js` (23 จุด), `triage_qr_bridge_test.js` (80 จุด), `feedback_and_backend_test.js`, `system_logs_test.js` | ครบทุก Quality Gate |
 
 ---
 
-## 🩺 อาการสำคัญที่เปิดใช้งานแล้ว (45 Active CCs & 180 Seed Cases)
+## 🩺 อาการสำคัญที่เปิดใช้งานแล้ว (50 Active CCs & 200 Seed Cases)
 
 ดูรายละเอียดเกณฑ์ Red Flag และตรรกะทางคลินิกครบทุกข้อใน [`docs/CC_MODULES_CATALOG.md`](docs/CC_MODULES_CATALOG.md)
 
-### กลุ่มผู้ใหญ่ (34 Active Modules)
+### กลุ่มผู้ใหญ่ (39 Active Modules)
 - **อายุรกรรม & ศัลยกรรมช่องท้อง (01–19):** `abdpain` (ปวดท้อง), `chestpain` (เจ็บแน่นหน้าอก), `dyspnea` (เหนื่อย/หายใจลำบาก), `fever` (ไข้/หนาวสั่น), `dizziness` (เวียนศีรษะ/บ้านหมุน), `headache` (ปวดศีรษะ), `stroke_deficit` (ปากเบี้ยว อ่อนแรง พูดไม่ชัด — Fast Track), `seizure` (ชัก), `syncope` (หมดสติ/วูบ), `altered_mental` (ซึมลง/สับสน), `vomiting` (คลื่นไส้/อาเจียน), `diarrhea` (ท้องเสีย), `gi_bleed` (อาเจียนเป็นเลือด/ถ่ายดำ/ถ่ายเป็นเลือด), `palpitation` (ใจสั่น), `weakness` (อ่อนเพลีย/กินไม่ได้), `allergy` (ผื่นแพ้เฉียบพลัน/Anaphylaxis), `urinary_retention` (ปัสสาวะไม่ออก), `dysuria` (ปัสสาวะแสบขัด), `hematuria` (ปัสสาวะเป็นเลือด)
-- **กระดูก ทรวงอก หู-คอ-จมูก ความดัน & จิตเวช (20–25):** `back_pain` (ปวดหลัง), `neck_shoulder_pain` (ปวดต้นคอ/บ่า/หลังช่วงบน), `hemoptysis` (ไอเป็นเลือด), `epistaxis` (เลือดกำเดาไหล), `hypertension` (ตรวจพบความดันโลหิตสูง), `psychiatric_emergency` (เอะอะโวยวาย/จิตเวช)
+- **กระดูก ทรวงอก หู-คอ-จมูก จักษุ ความดัน & จิตเวช (20–25, 46–50):** `back_pain` (ปวดหลัง), `neck_shoulder_pain` (ปวดต้นคอ/บ่า/หลังช่วงบน), `hemoptysis` (ไอเป็นเลือด), `epistaxis` (เลือดกำเดาไหล), `hypertension` (ตรวจพบความดันโลหิตสูง), `psychiatric_emergency` (เอะอะโวยวาย/จิตเวช), `eye_pain` (ปวดตา / เจ็บตา), `blurred_vision` (ตาเบลอ / ตามัวเฉียบพลัน), `foreign_body_throat` (สิ่งแปลกปลอม / ก้างปลาติดคอ), `ear_pain` (ปวดหู), `fracture_deformity` (กระดูกหัก / ข้อเคลื่อน / ผิดรูป)
 - **อุบัติเหตุ สัตว์กัด สารพิษ & ทำร้ายตนเอง (26–33, 44):** `laceration_bleeding` (บาดแผลฉีกขาด/เลือดออก), `fall_trauma` (พลัดตกหกล้ม), `animal_bite` (สุนัข/แมว/สัตว์เลี้ยงลูกด้วยนมกัด), `venomous_bite` (แมลง/งู/สัตว์มีพิษกัดต่อย), `physical_assault` (ถูกทำร้ายร่างกาย), `traffic_accident` (อุบัติเหตุจราจร), `poisoning` (ได้รับสารพิษ/กินยาเกินขนาด), `self_harm` (ทำร้ายตนเอง/พยายามฆ่าตัวตาย), `head_injury` (บาดเจ็บศีรษะ — Isolated Head Injury + Canadian CT Head Rule)
 
 ### กลุ่มผู้ป่วยเด็กเฉพาะช่วงวัย (11 Active Pediatric Modules)
@@ -63,9 +66,6 @@
 - **42 `pediatric_palpitation`** (ใจสั่น < 15 ปี: `≤ 1 ปี` / `> 1 – ≤ 5 ปี` / `> 5 – 15 ปี`)
 - **43 `pediatric_syncope`** (หมดสติวูบ < 15 ปี: `≤ 1 ปี` / `> 1 – ≤ 5 ปี` / `> 5 – 15 ปี`)
 - **45 `pediatric_head_injury`** (บาดเจ็บศีรษะ < 15 ปี — PECARN 2 ช่วงวัย: `≤ 2 ปี` / `> 2 – 15 ปี`)
-
-### อาการนำ Phase 12 ที่ลงทะเบียนไว้รอพัฒนา (`active: false`, 5 รายการ)
-`fracture_deformity` (กระดูกหัก / ผิดรูป) | `foreign_body_throat` (สิ่งแปลกปลอม / ก้างปลาติดคอ) | `ear_pain` (ปวดหู) | `eye_pain` (ปวดตา / เจ็บตา) | `blurred_vision` (ตาเบลอ / มองไม่เห็น / มองไม่ชัด)
 
 ---
 
@@ -85,7 +85,21 @@
    ```bash
    node scripts/verify_cc.js --cc <cc_id>     # ตรวจโมดูลรายตัว 27 จุด (Quote, Core Freeze, UI & Seeds)
    node scripts/audit.js                      # ตรวจสถาปัตยกรรม + โควตาไฟล์ + สร้าง AUDIT_REPORT.md
-   node tests/core_guard_test.js              # ตรวจ Core Guard 4 มิติ ครบทั้ง 45 โมดูล & 180 เคส
+   node tests/core_guard_test.js              # ตรวจ Core Guard 4 มิติ ครบทั้ง 50 โมดูล & 200 เคส
    node tests/responsive_guard_test.js        # ตรวจ Responsive UI & Mobile Safe Area 23 จุด
+   node tests/triage_qr_bridge_test.js       # ตรวจ Triage Simulator, QR Hydration & Bridge 80 จุด
    node tests/feedback_and_backend_test.js    # ตรวจ Feedback, SQLite REST API, TTL & AI Proxy (Stage 1-3)
+   node tests/system_logs_test.js             # ตรวจ Zero-PHI System Logs, RBAC, Shift & AI Telemetry
    ```
+
+---
+
+## ⚖️ สัญญาอนุญาตและข้อจำกัดความรับผิดชอบทางการแพทย์ (License, Attribution & Medical Disclaimer)
+
+- **สัญญาอนุญาตหลัก (Open Source License):** โปรเจกต์นี้ (รวมถึงซอร์สโค้ด โมดูลอาการนำ และเอกสารทางคลินิก) เผยแพร่ภายใต้สัญญาอนุญาต **[Apache License 2.0](LICENSE)** โดย `Copyright 2026 Pittayut Jansutjawan (Moggu-hub)` — สามารถนำไปใช้งาน ดัดแปลง และต่อยอดในโรงพยาบาลหรือระบบ HIS ได้อย่างเสรีตามเงื่อนไขของไลเซนส์ (เมื่อนำไปแจกจ่ายหรือต่อยอด กรุณาแนบ [`LICENSE`](LICENSE) และ [`NOTICE`](NOTICE) ไว้ด้วยเสมอ)
+- **สถานะชื่อหน่วยงาน (Non-Endorsement Notice — Apache-2.0 Section 6):** การอ้างอิงชื่อ *"โรงพยาบาลราชบุรี"* หรือ *"ห้องฉุกเฉิน โรงพยาบาลราชบุรี"* ในเอกสารและต้นแบบเป็นการระบุบริบททางการแพทย์ขณะออกแบบเท่านั้น ไม่ได้ให้สิทธิ์การใช้เครื่องหมายการค้า ชื่อหน่วยงาน หรือถือเป็นการรับรองอย่างเป็นทางการจากโรงพยาบาลราชบุรีหรือกระทรวงสาธารณสุข โปรดดูรายละเอียดเพิ่มเติมใน [`NOTICE`](NOTICE)
+- **ข้อจำกัดความรับผิดชอบทางการแพทย์และ PDPA (Medical & PDPA Disclaimer):**
+  - ระบบนี้พัฒนาขึ้นเพื่อเป็น **เครื่องมือช่วยซักประวัติและเรียบเรียงเอกสารทางคลินิก (Clinical Intake & Documentation Aid)** เท่านั้น **ไม่ใช่เครื่องมือแพทย์รับรอง (Not a Certified Medical Device / SaMD)**
+  - ตัวแจ้งเตือน `Red Flag`, ระดับ ESI และการสรุปผลโดย AI เป็นเพียงข้อมูลประกอบ **ห้ามใช้ทดแทน** การซักประวัติ-ตรวจร่างกายจริงและการตัดสินใจทางคลินิกของแพทย์และพยาบาลวิชาชีพ
+  - โรงพยาบาลหรือผู้ที่นำระบบไปติดตั้งใช้งานต้องรับผิดชอบการตรวจสอบความถูกต้องทางคลินิก การอนุมัติใช้งานในองค์กร และการปฏิบัติตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA) ด้วยตนเองทั้งหมด
+- **เอกสารกำกับ Open Source เพิ่มเติม:** [`LICENSE`](LICENSE) | [`NOTICE`](NOTICE) | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | [`CONTRIBUTING.md`](CONTRIBUTING.md) | [`SECURITY.md`](SECURITY.md)

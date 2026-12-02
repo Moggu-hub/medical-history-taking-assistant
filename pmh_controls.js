@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // SHARED PMH CONTROLS EXTENSION: pmh_controls.js
 // เพิ่มปุ่มมุมขวาบน "[ ] ไม่มีโรคประจำตัว" และ "[ ] ไม่มียาประจำ" สำหรับทุก CC โดยไม่แก้ไข core_engine.js

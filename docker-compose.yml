@@ -24,6 +24,12 @@ services:
       - AI_KEY_SECRET=${AI_KEY_SECRET:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - ADMIN_API_TOKEN=${ADMIN_API_TOKEN:-}
+      - HOSPITAL_NAME_EN=${HOSPITAL_NAME_EN:-Ratchaburi Hospital}
+      - HOSPITAL_NAME_TH=${HOSPITAL_NAME_TH:-โรงพยาบาลราชบุรี}
+      - HOSPITAL_SHORT_NAME_TH=${HOSPITAL_SHORT_NAME_TH:-รพ.ราชบุรี}
+      - HOSPITAL_DEPARTMENT_TH=${HOSPITAL_DEPARTMENT_TH:-ห้องฉุกเฉิน}
+      - LOG_RETENTION_DAYS=${LOG_RETENTION_DAYS:-365}
+      - LOG_TIMEZONE=${LOG_TIMEZONE:-Asia/Bangkok}
     volumes:
       - er_patient_data:/app/data
     expose:

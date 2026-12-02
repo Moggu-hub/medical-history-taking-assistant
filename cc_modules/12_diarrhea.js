@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 12_diarrhea.js
 // อาการนำ: ท้องเสีย / ถ่ายเหลว / ถ่ายเป็นน้ำ (Acute Diarrhea / Watery Stool / Dysentery)
@@ -525,7 +527,7 @@ function formatDiarrheaOutputBundle(patient) {
     negatives.length > 0 ? negatives.map(n => `  - ${n}`).join('\n') : '  - ยังไม่มีคำตอบปฏิเสธเฉพาะในหมวดอาการร่วม',
     ``,
     `[Past Medical History & Medications]`,
-    `• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}`,
+    `• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}`,
     `• โรคประจำตัว (U/D): ${udText}`,
     `• ยาประจำตัว (Current Meds): ${medsText}`,
     `• ประวัติแพ้ยา/แพ้อาหาร (Allergies): ${allergyText}`,
@@ -557,7 +559,7 @@ function formatDiarrheaOutputBundle(patient) {
   const jsonPayload = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     encounter: {
-      hospital_site: 'Ratchaburi Hospital',
+      hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'),
       queue_id: patient.queue_number || '',
       hn: patient.hn || '',
       patient_name: patient.name || '',

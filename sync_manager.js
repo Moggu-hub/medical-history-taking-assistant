@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 /**
  * ============================================================================
  * sync_manager.js — Client-Side Cloud Sync & Pilot Mode Controller
@@ -537,10 +539,13 @@
 
   async function uploadCaseToServer(patientRecord) {
     try {
+      const outbound = (typeof attachSystemLogTelemetryToPatientPayload === 'function')
+        ? attachSystemLogTelemetryToPatientPayload(patientRecord)
+        : patientRecord;
       const res = await fetch('/api/intake', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patientRecord)
+        body: JSON.stringify(outbound)
       });
 
       if (res.ok) {

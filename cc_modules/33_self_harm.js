@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // CC MODULE 33: SELF-HARM / SUICIDE ATTEMPT (ทำร้ายตนเอง / พยายามฆ่าตัวตาย)
 // Golden 4-Card UI/UX + Traffic 7-Region Trauma Standard (P-AP1–P-AP14, C-AP1–C-AP20)
@@ -1611,7 +1613,7 @@ ${positives.map(x => `  - ${x}`).join('\n')}
 ${patient.pertinentNegatives.map(x => `  - ${x}`).join('\n')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • โรคประจำตัว (U/D): ${udDisplay}
 • ยาประจำตัว (Current Meds): ${medsText}
 • ประวัติแพ้ยา/แพ้อาหาร (Allergies): ${allergyDisplay}
@@ -1635,7 +1637,7 @@ ${effectiveRfs.length > 0 ? `🚩 RED FLAGS DETECTED:\n${effectiveRfs.map(r => `
     const jsonSchema = {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       encounter: {
-        hospital_site: 'Ratchaburi Hospital',
+        hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'),
         queue_id: patient.queue_number || null,
         hn: patient.hn || null,
         patient_name: patient.name || null,

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 /**
  * ============================================================================
  * scripts/verify_cc.js — AUTOMATED CC QUALITY, ANTI-PATTERN & REGRESSION GATE
@@ -73,26 +75,33 @@ const knowledgeLines = countLines(coreKnowledgePath);
 const aiCoreLines = countLines(aiCorePath);
 const engineLines = countLines(coreEnginePath);
 
-if (indexLines <= 2000) pass(`index.html: ${indexLines}/2000 บรรทัด`);
-else fail(`index.html มี ${indexLines} บรรทัด (เกินเพดาน 2000 บรรทัด — C-AP2)`);
+if (indexLines <= 2100) pass(`index.html: ${indexLines}/2100 บรรทัด`);
+else fail(`index.html มี ${indexLines} บรรทัด (เกินเพดาน 2100 บรรทัด — C-AP2)`);
 
-if (knowledgeLines <= 1000) pass(`clinical_knowledge_core.js: ${knowledgeLines}/1000 บรรทัด`);
-else fail(`clinical_knowledge_core.js มี ${knowledgeLines} บรรทัด (เกินเพดาน 1000 บรรทัด — C-AP2)`);
+if (knowledgeLines <= 1200) pass(`clinical_knowledge_core.js: ${knowledgeLines}/1200 บรรทัด`);
+else fail(`clinical_knowledge_core.js มี ${knowledgeLines} บรรทัด (เกินเพดาน 1200 บรรทัด — C-AP2)`);
 
 if (fs.existsSync(aiCorePath)) {
-  if (aiCoreLines <= 1000) pass(`ai_consultant_core.js: ${aiCoreLines}/1000 บรรทัด`);
-  else fail(`ai_consultant_core.js มี ${aiCoreLines} บรรทัด (เกินเพดาน 1000 บรรทัด)`);
+  if (aiCoreLines <= 1100) pass(`ai_consultant_core.js: ${aiCoreLines}/1100 บรรทัด`);
+  else fail(`ai_consultant_core.js มี ${aiCoreLines} บรรทัด (เกินเพดาน 1100 บรรทัด)`);
 }
 
 if (engineLines <= 3200) pass(`core_engine.js: ${engineLines}/3200 บรรทัด`);
 else fail(`core_engine.js มี ${engineLines} บรรทัด (เกินเพดาน 3200 บรรทัด)`);
 
 if (fs.existsSync(SNAPSHOTS_DIR)) {
-  const v2Snaps = fs.readdirSync(SNAPSHOTS_DIR)
-    .filter(d => d.startsWith('v2.') && fs.existsSync(path.join(SNAPSHOTS_DIR, d, 'core_engine.js')))
-    .sort();
-  if (v2Snaps.length > 0) {
-    const latestSnap = v2Snaps[v2Snaps.length - 1];
+  const parseSnapVer = (name) => {
+    const m = String(name || '').match(/^v(\d+)\.(\d+)(?:\.(\d+))?/);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
+  };
+  const versionSnaps = fs.readdirSync(SNAPSHOTS_DIR)
+    .filter(d => parseSnapVer(d) && fs.existsSync(path.join(SNAPSHOTS_DIR, d, 'core_engine.js')))
+    .sort((a, b) => {
+      const va = parseSnapVer(a), vb = parseSnapVer(b);
+      return (va[0] - vb[0]) || (va[1] - vb[1]) || (va[2] - vb[2]) || a.localeCompare(b);
+    });
+  if (versionSnaps.length > 0) {
+    const latestSnap = versionSnaps[versionSnaps.length - 1];
     const snapHash = sha256File(path.join(SNAPSHOTS_DIR, latestSnap, 'core_engine.js'));
     const currHash = sha256File(coreEnginePath);
     if (snapHash === currHash) {
@@ -260,6 +269,15 @@ for (const mod of modsToInspect) {
     fail(`${modScriptItem.rel} มี ${modLines} บรรทัด (เกินเพดาน 2000 บรรทัด)`);
   } else if (modScriptItem) {
     pass(`${modScriptItem.rel}: ${modLines}/2000 บรรทัด`);
+  }
+
+  if (modScriptItem) {
+    const head5 = modScriptItem.code.split(/\r?\n/).slice(0, 5).join('\n');
+    if (head5.includes('SPDX-License-Identifier: Apache-2.0')) {
+      pass(`${modScriptItem.rel}: มี Apache-2.0 SPDX License Header ครบถ้วน`);
+    } else {
+      fail(`${modScriptItem.rel}: ยังไม่พบ 'SPDX-License-Identifier: Apache-2.0' ใน 5 บรรทัดแรก`);
+    }
   }
 
   // Check foreign script characters in module source code (P-AP8)

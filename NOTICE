@@ -1,0 +1,51 @@
+MedHistory Assistant (Smart Triage & Clinical Intake Assistant)
+Copyright 2026 Pittayut Jansutjawan (Moggu-hub)
+
+This software (including source code, Chief Complaint modules, clinical algorithm
+specifications, documentation, and subsequent updates authored by the Copyright
+Holder) is licensed under the Apache License, Version 2.0 (the "License");
+you may not use this work except in compliance with the License. A copy of the
+License is included in the LICENSE file in the root directory of this repository.
+
+--------------------------------------------------------------------------------
+1. NON-ENDORSEMENT & INSTITUTIONAL NAME NOTICE (APACHE-2.0 SECTION 6)
+--------------------------------------------------------------------------------
+References in this repository to "Ratchaburi Hospital", "Ratchaburi Hospital
+Emergency Room", "โรงพยาบาลราชบุรี", or "ห้องฉุกเฉิน โรงพยาบาลราชบุรี" reflect
+only the original clinical workflow context used when designing this independent
+prototype. This project is developed independently by Pittayut Jansutjawan
+(Moggu-hub) outside official institutional assignment unless explicitly stated
+otherwise in an official institutional release.
+
+In accordance with Section 6 of the Apache License, Version 2.0, this License
+does not grant permission to use the trade names, trademarks, service marks, or
+official institutional names of Ratchaburi Hospital or the Ministry of Public
+Health, nor does it imply official endorsement, sponsorship, clinical approval,
+or warranty by Ratchaburi Hospital. Any organization deploying this software in
+production should customize branding, institution names, and domain settings
+appropriately for its own facility.
+
+--------------------------------------------------------------------------------
+2. MEDICAL & REGULATORY DISCLAIMER (NOT A CERTIFIED MEDICAL DEVICE)
+--------------------------------------------------------------------------------
+This software is provided strictly as an open-source clinical history-taking and
+structured documentation aid ("AS IS"). It is NOT a certified medical device,
+Software as a Medical Device (SaMD), or standalone diagnostic/triage authority.
+
+- Triage indicators, Red Flag highlights, ESI suggestions, and AI-assisted
+  summaries are informational prompts only and must NEVER replace direct
+  clinical examination, vital signs measurement, or independent medical judgment
+  by licensed physicians and nurses.
+- Any healthcare facility, organization, or individual deploying or modifying
+  this software assumes sole responsibility for local clinical validation,
+  medical governance, regulatory compliance, and Personal Data Protection Act
+  (PDPA) / patient privacy compliance.
+- Neither the Copyright Holder nor any Contributor shall be liable for clinical
+  decisions, misdiagnoses, delayed care, or damages arising from the use or
+  misuse of this software (see Sections 7 and 8 of the Apache License 2.0).
+
+--------------------------------------------------------------------------------
+3. THIRD-PARTY COMPONENTS
+--------------------------------------------------------------------------------
+For attribution notices of third-party open-source libraries, icons, and fonts
+used by this project, please refer to THIRD_PARTY_NOTICES.md.

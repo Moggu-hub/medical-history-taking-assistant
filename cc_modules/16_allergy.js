@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 16_allergy.js
 // อาการนำ: ผื่นแพ้เฉียบพลัน / แน่นคอ ตาบวม ปากบวม (Acute Allergic Reaction / Angioedema / Anaphylaxis)
@@ -493,7 +495,7 @@ ${patient.pertinentPositives.map(p => `  - ${p}`).join('\n')}
 ${patient.pertinentNegatives.map(n => `  - ${n}`).join('\n')}
 
 [Past Medical History & Medications]
-• สถานะประวัติ รพ.ราชบุรี: ${hospLabel}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospLabel}
 • ยาประจำตัวกลุ่มเสี่ยง (ACEi / Beta-blocker): ${specMedText}
 • โรคประจำตัวกลุ่มเสี่ยงเฉพาะ: ${specPmhText}
 • โรคประจำตัวทั่วไป (U/D): ${udDisplay}
@@ -524,7 +526,7 @@ ${docNotes.additional_hpi ? `• ประวัติเพิ่มเติ�
   const jsonSchema = {
     '$schema': 'https://json-schema.org/draft/2020-12/schema',
     encounter: {
-      hospital_site: 'Ratchaburi Hospital',
+      hospital_site: (typeof getHospitalNameEn === 'function' ? getHospitalNameEn() : 'Ratchaburi Hospital'),
       queue_id: patient.queue_number || null,
       hn: patient.hn || null,
       patient_name: patient.name || null,

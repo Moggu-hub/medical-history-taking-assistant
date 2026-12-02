@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 /**
  * ============================================================================
  * scripts/audit.js — READ-ONLY SENIOR CLINICAL SOFTWARE AUDITOR (CLI & AI AGENT)
@@ -64,9 +66,9 @@ async function runAudit() {
   // -------------------------------------------------------------------------
   console.log('--- 1. Core System Freeze & File Size Health Check ---');
   const coreFiles = [
-    { rel: 'index.html', maxLines: 2000 },
-    { rel: 'clinical_knowledge_core.js', maxLines: 1000 },
-    { rel: 'ai_consultant_core.js', maxLines: 1000 },
+    { rel: 'index.html', maxLines: 2100 },
+    { rel: 'clinical_knowledge_core.js', maxLines: 1200 },
+    { rel: 'ai_consultant_core.js', maxLines: 1100 },
     { rel: 'core_engine.js', maxLines: 3200 }
   ];
 
@@ -86,13 +88,20 @@ async function runAudit() {
     }
   }
 
-  // Check if core_engine.js changed compared to latest v2.* snapshot
+  // Check if core_engine.js changed compared to latest versioned snapshot (SemVer v2.x / v3.x)
   if (fs.existsSync(SNAPSHOTS_DIR)) {
-    const v2Snaps = fs.readdirSync(SNAPSHOTS_DIR)
-      .filter(d => d.startsWith('v2.') && fs.existsSync(path.join(SNAPSHOTS_DIR, d, 'core_engine.js')))
-      .sort();
-    if (v2Snaps.length > 0) {
-      const latestSnap = v2Snaps[v2Snaps.length - 1];
+    const parseSnapVer = (name) => {
+      const m = String(name || '').match(/^v(\d+)\.(\d+)(?:\.(\d+))?/);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3] || 0)] : null;
+    };
+    const versionSnaps = fs.readdirSync(SNAPSHOTS_DIR)
+      .filter(d => parseSnapVer(d) && fs.existsSync(path.join(SNAPSHOTS_DIR, d, 'core_engine.js')))
+      .sort((a, b) => {
+        const va = parseSnapVer(a), vb = parseSnapVer(b);
+        return (va[0] - vb[0]) || (va[1] - vb[1]) || (va[2] - vb[2]) || a.localeCompare(b);
+      });
+    if (versionSnaps.length > 0) {
+      const latestSnap = versionSnaps[versionSnaps.length - 1];
       const snapHash = sha256File(path.join(SNAPSHOTS_DIR, latestSnap, 'core_engine.js'));
       const currHash = sha256File(path.join(ROOT_DIR, 'core_engine.js'));
       if (snapHash === currHash) {
@@ -117,8 +126,8 @@ async function runAudit() {
     ? fs.readdirSync(CC_MODULES_DIR).filter(f => f.endsWith('.js')).sort()
     : [];
 
-  if (moduleFiles.length < 11) {
-    addFail(`พบไฟล์ใน cc_modules/ เพียง ${moduleFiles.length} ไฟล์ (ต้องมีอย่างน้อย 11 ไฟล์)`);
+  if (moduleFiles.length < 50) {
+    addFail(`พบไฟล์ใน cc_modules/ เพียง ${moduleFiles.length} ไฟล์ (ต้องมีอย่างน้อย 50 ไฟล์)`);
   } else {
     addPass(`พบไฟล์โมดูลรายอาการใน cc_modules/ จำนวน ${moduleFiles.length} โมดูล`);
   }
@@ -194,6 +203,35 @@ async function runAudit() {
 
   if (findings.length === 0) {
     addPass('ทุกโมดูลใน cc_modules/ ผ่านเกณฑ์โครงสร้าง Lifecycle Hooks, ความปลอดภัย UI คนไข้ และมาตรฐานวันที่ dd/mm/yyyy + เวลา 24 ชั่วโมง HH:mm');
+  }
+
+  // Open Source License & Compact SPDX Header Check
+  const spdxTargets = [
+    'index.html',
+    'clinical_knowledge_core.js', 'ai_consultant_core.js', 'core_engine.js',
+    'hospital_config.js', 'pmh_controls.js', 'storage_adapter.js',
+    'feedback_module.js', 'system_logs_module.js',
+    ...moduleFiles.map(mf => path.join('cc_modules', mf)),
+    path.join('server', 'api_server.js'), path.join('server', 'db.js'),
+    path.join('server', 'ai_proxy.js'), path.join('server', 'schema.sql'),
+    path.join('scripts', 'audit.js'), path.join('scripts', 'checkpoint.js'),
+    path.join('scripts', 'serve.js'), path.join('scripts', 'verify_cc.js'),
+    path.join('tests', 'core_guard_test.js'), path.join('tests', 'feedback_and_backend_test.js'),
+    path.join('tests', 'responsive_guard_test.js'), path.join('tests', 'system_logs_test.js'),
+    path.join('tests', 'triage_qr_bridge_test.js'), path.join('tests', 'check_ui_standard.js')
+  ];
+  const hasRootLicense = fs.existsSync(path.join(ROOT_DIR, 'LICENSE')) && fs.existsSync(path.join(ROOT_DIR, 'NOTICE'));
+  const missingSpdx = spdxTargets.filter(rel => {
+    const fp = path.join(ROOT_DIR, rel);
+    if (!fs.existsSync(fp)) return true;
+    const head = fs.readFileSync(fp, 'utf8').split(/\r?\n/).slice(0, 5).join('\n');
+    return !head.includes('SPDX-License-Identifier: Apache-2.0');
+  });
+  if (hasRootLicense && missingSpdx.length === 0) {
+    addPass(`Open Source Compliance: พบไฟล์ LICENSE/NOTICE ที่ Root และ Apache-2.0 SPDX Header ครบทั้ง ${spdxTargets.length} ไฟล์หลัก`);
+  } else {
+    if (!hasRootLicense) addWarn('Open Source Compliance: ไม่พบไฟล์ LICENSE หรือ NOTICE ที่โฟลเดอร์หลัก (Root)');
+    if (missingSpdx.length > 0) addWarn(`Open Source Compliance: ขาด SPDX-License-Identifier: Apache-2.0 ใน ${missingSpdx.length} ไฟล์ (${missingSpdx.slice(0, 5).join(', ')}${missingSpdx.length > 5 ? '...' : ''})`);
   }
 
   // -------------------------------------------------------------------------

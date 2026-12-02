@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // ============================================================================
 // 1-CLICK MEDICAL AI CONSULTANT & ADMIN WORKBENCH (ai_consultant_core.js)
 // Strict Role Separation: Doctor (Direct API, Zero Built-in CDS) vs Admin (3-Zone Pre-Send Inspector)
@@ -89,17 +91,28 @@ function getAiUserRole() {
   return (typeof currentUserRole !== 'undefined' && currentUserRole === 'admin') ? 'admin' : 'doctor';
 }
 
+const UNSET_AI_TPL_CACHE = Symbol('unset');
+let _cachedAiTplRaw = UNSET_AI_TPL_CACHE;
+let _cachedAiTplObj = null;
+
 function getStoredAiPromptTemplates() {
   const defaults = { ...DEFAULT_AI_PROMPT_TEMPLATES };
   try {
-    const raw = safeAiStorageGet(AI_PROMPT_TEMPLATES_KEY);
-    if (!raw) return defaults;
+    const raw = safeAiStorageGet(AI_PROMPT_TEMPLATES_KEY) || '';
+    if (_cachedAiTplRaw === raw && _cachedAiTplObj) return _cachedAiTplObj;
+    if (!raw) {
+      _cachedAiTplRaw = '';
+      _cachedAiTplObj = defaults;
+      return defaults;
+    }
     const parsed = JSON.parse(raw);
-    return {
+    _cachedAiTplRaw = raw;
+    _cachedAiTplObj = {
       systemInstruction: (parsed.systemInstruction || '').trim() ? parsed.systemInstruction : defaults.systemInstruction,
       promptHeader: (parsed.promptHeader || '').trim() ? parsed.promptHeader : defaults.promptHeader,
       promptFooter: (parsed.promptFooter || '').trim() ? parsed.promptFooter : defaults.promptFooter
     };
+    return _cachedAiTplObj;
   } catch (_) {
     return defaults;
   }
@@ -365,7 +378,8 @@ function updateAiAdminUiState() {
       ? '<span class="inline-flex items-center text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold text-[10px]"><i data-lucide="shield-check" class="w-3 h-3 mr-1"></i> API Key พร้อมใช้งาน</span>'
       : '<span class="inline-flex items-center text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full font-semibold text-[10px]"><i data-lucide="key-round" class="w-3 h-3 mr-1"></i> ยังไม่ตั้งค่า API Key</span>';
   }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function handleAiProviderPresetChange() {
@@ -522,7 +536,8 @@ function openAiConsultantModal() {
     }
     const modal = document.getElementById('aiConsultantModal');
     if (modal) modal.classList.remove('hidden');
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
     return null;
   }
 
@@ -536,12 +551,14 @@ function openAiConsultantModal() {
   if (!apiKey) {
     setAiStatusMessage('❌ ยังไม่ได้ตั้งค่า API Key — กรุณาติดต่อ Admin เพื่อตั้งค่า API Key ในมุมมองผู้ดูแลระบบ (Admin)', 'error');
     if (typeof showToast === 'function') showToast('⚠️ ยังไม่ได้ตั้งค่า API Key กรุณาติดต่อ Admin');
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
     return null;
   }
 
   setAiStatusMessage('⏳ กำลังส่งข้อมูลเคสไปยังโมเดล AI ผ่าน API กรุณารอสักครู่...', 'loading');
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
   return runDirectAiConsultation();
 }
 
@@ -831,7 +848,8 @@ function applyAiResultToDoctorAddendum(mode = 'both') {
 function openAiApplyConfirmModal() {
   const modal = document.getElementById('aiApplyConfirmModal');
   if (modal) modal.classList.remove('hidden');
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function closeAiApplyConfirmModal() {

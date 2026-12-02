@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Pittayut Jansutjawan (Moggu-hub) - Licensed under Apache License 2.0 (see LICENSE)
 // =========================================================================
 // MODULAR CHIEF COMPLAINT MODULE: 28_animal_bite.js
 // อาการนำ: สุนัข แมว สัตว์เลี้ยงลูกด้วยนมกัด (Animal / Mammalian Bites & Rabies Exposure)
@@ -701,7 +703,7 @@ ${posList.length > 0 ? posList.map(p => `  - ${p}`).join('\n') : '  - ผู้�
 ${negList.length > 0 ? negList.map(n => `  - ${n}`).join('\n') : '  - ผู้ป่วยไม่ได้ระบุคำตอบยืนยันในหมวดอาการร่วม'}
 
 [Past Medical History & Immunization Profile]
-• สถานะประวัติ รพ.ราชบุรี: ${hospRecordStr}
+• สถานะประวัติ ${typeof getHospitalShortNameTh === 'function' ? getHospitalShortNameTh() : 'รพ.ราชบุรี'}: ${hospRecordStr}
 • ประวัติวัคซีนพิษสุนัขบ้าในตัวผู้ป่วย: ${formatBiteRabiesHx(patient)}
 • ประวัติวัคซีนบาดทะยัก: ${formatBiteTetanusHx(patient)}${formatBiteFemaleHx(patient) ? `\n• ประวัติสตรี: ${formatBiteFemaleHx(patient)}` : ''}
 • โรคประจำตัว (Underlying Diseases): ${udDisplay}
